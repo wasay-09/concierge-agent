@@ -1,0 +1,47 @@
+{
+  "id": "marina-bay-dental",
+  "name": "Marina Bay Dental",
+  "industry": "dental clinic",
+  "timezone": "Asia/Dubai",
+  "locale": "en-AE",
+  "brand": {
+    "primaryColor": "#0e7c86",
+    "accentColor": "#7ce0d3",
+    "bubbleIcon": "🦷",
+    "greeting": "Hi! I'm the Marina Bay Dental assistant. Ask me about treatments, prices or opening hours — or I can book you in.",
+    "tone": "warm",
+    "languages": ["English", "Arabic"],
+    "suggestedQuestions": [
+      "How much is teeth whitening?",
+      "Do you accept Daman insurance?",
+      "What are your Saturday hours?",
+      "Where is the clinic and is there parking?",
+      "I'd like to book a hygienist appointment"
+    ]
+  },
+  "hours": {
+    "sun": { "open": "09:00", "close": "21:00" },
+    "mon": { "open": "09:00", "close": "21:00" },
+    "tue": { "open": "09:00", "close": "21:00" },
+    "wed": { "open": "09:00", "close": "21:00" },
+    "thu": { "open": "09:00", "close": "21:00" },
+    "sat": { "open": "10:00", "close": "18:00" }
+  },
+  "escalation": {
+    "channel": "email",
+    "target": "reception@marinabaydental.ae",
+    "slaMinutes": 15
+  },
+  "services": [
+    "Consultation",
+    "Hygienist / scale and polish",
+    "Teeth whitening",
+    "Composite bonding",
+    "Porcelain veneers",
+    "Dental implant",
+    "Root canal treatment",
+    "Invisalign",
+    "Emergency appointment",
+    "Paediatric check-up"
+  ]
+}

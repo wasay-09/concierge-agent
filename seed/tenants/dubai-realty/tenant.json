@@ -1,0 +1,45 @@
+{
+  "id": "sandstone-properties",
+  "name": "Sandstone Properties",
+  "industry": "real-estate brokerage",
+  "timezone": "Asia/Dubai",
+  "locale": "en-AE",
+  "brand": {
+    "primaryColor": "#8a5a2b",
+    "accentColor": "#e8c39e",
+    "bubbleIcon": "🏙️",
+    "greeting": "Welcome to Sandstone Properties. Ask me about listings, fees, or the buying process — or I can arrange a viewing.",
+    "tone": "professional",
+    "languages": ["English", "Arabic", "Russian"],
+    "suggestedQuestions": [
+      "What fees do I pay when buying in Dubai?",
+      "Can a non-resident get a mortgage?",
+      "What is your commission on a rental?",
+      "How does the golden visa work for property?",
+      "I want to book a viewing in Dubai Hills"
+    ]
+  },
+  "hours": {
+    "sun": { "open": "09:00", "close": "18:00" },
+    "mon": { "open": "09:00", "close": "18:00" },
+    "tue": { "open": "09:00", "close": "18:00" },
+    "wed": { "open": "09:00", "close": "18:00" },
+    "thu": { "open": "09:00", "close": "18:00" },
+    "sat": { "open": "10:00", "close": "16:00" }
+  },
+  "escalation": {
+    "channel": "email",
+    "target": "desk@sandstoneproperties.ae",
+    "slaMinutes": 30
+  },
+  "services": [
+    "Property viewing",
+    "Valuation",
+    "Buyer consultation",
+    "Landlord letting appraisal",
+    "Mortgage introduction",
+    "Off-plan consultation",
+    "Property management enquiry",
+    "Snagging inspection"
+  ]
+}

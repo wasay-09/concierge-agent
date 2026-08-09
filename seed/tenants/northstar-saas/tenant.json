@@ -1,0 +1,42 @@
+{
+  "id": "northstar-analytics",
+  "name": "Northstar Analytics",
+  "industry": "B2B SaaS company",
+  "timezone": "America/New_York",
+  "locale": "en-US",
+  "brand": {
+    "primaryColor": "#4338ca",
+    "accentColor": "#a5b4fc",
+    "bubbleIcon": "📈",
+    "greeting": "Hey — Northstar support here. Ask about pricing, integrations, security or your plan, and I'll pull the answer from our docs.",
+    "tone": "friendly",
+    "languages": ["English"],
+    "suggestedQuestions": [
+      "How much is the Growth plan?",
+      "Do you have a SOC 2 report?",
+      "What's your uptime SLA?",
+      "Can I export my data if I cancel?",
+      "I'd like to schedule a demo"
+    ]
+  },
+  "hours": {
+    "mon": { "open": "08:00", "close": "20:00" },
+    "tue": { "open": "08:00", "close": "20:00" },
+    "wed": { "open": "08:00", "close": "20:00" },
+    "thu": { "open": "08:00", "close": "20:00" },
+    "fri": { "open": "08:00", "close": "18:00" }
+  },
+  "escalation": {
+    "channel": "email",
+    "target": "support@northstaranalytics.com",
+    "slaMinutes": 60
+  },
+  "services": [
+    "Product demo",
+    "Onboarding call",
+    "Technical consultation",
+    "Security review call",
+    "Migration planning session",
+    "Quarterly business review"
+  ]
+}
