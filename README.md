@@ -1,5 +1,11 @@
 # Concierge Agent
 
+[![Live demo](https://img.shields.io/badge/live%20demo-wasay--09.github.io-6d8cff)](https://wasay-09.github.io/concierge-agent/)
+[![tests](https://img.shields.io/badge/tests-132%20passing-34d399)](tests)
+[![zero API keys](https://img.shields.io/badge/API%20keys%20required-0-34d399)](#2-minute-quickstart)
+[![Node](https://img.shields.io/badge/node-22-333)](package.json)
+[![licence](https://img.shields.io/badge/licence-MIT-333)](#licence)
+
 **An embeddable, multi-tenant AI support & booking agent that answers only from a business's own documents — with citations, a refusal gate, and human escalation.**
 
 [**▶ Live demo**](https://wasay-09.github.io/concierge-agent/) · [Quickstart](#2-minute-quickstart) · [Embed snippet](#the-embed-snippet) · [API reference](#api-reference) · [DEPLOY.md](DEPLOY.md)
