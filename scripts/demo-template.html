@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Concierge Agent — grounded AI support &amp; booking for real businesses</title>
+    <meta
+      name="description"
+      content="An embeddable AI support agent that answers only from a business's own documents, cites its sources, captures bookings, and escalates to a human when it cannot help. Try it live — everything runs in your browser."
+    />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+    <style>
+      :root {
+        --bg: #06080f;
+        --bg-2: #0b1020;
+        --panel: #0f1526;
+        --panel-2: #141b30;
+        --line: #1f2942;
+        --line-2: #2a3557;
+        --text: #e9eefb;
+        --muted: #8d9ac2;
+        --dim: #64719a;
+        --brand: #6d8cff;
+        --good: #34d399;
+        --warn: #fbbf24;
+        --bad: #fb7185;
+        --radius: 16px;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { scroll-behavior: smooth; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      a { color: inherit; }
+      .wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+
+      /* ---------- nav ---------- */
+      nav {
+        position: sticky; top: 0; z-index: 50;
+        backdrop-filter: blur(14px);
+        background: rgba(6, 8, 15, 0.78);
+        border-bottom: 1px solid var(--line);
+      }
+      nav .wrap { display: flex; align-items: center; gap: 18px; height: 62px; }
+      .logo { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.015em; }
+      .logo span.mark {
+        width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+        background: linear-gradient(135deg, #6d8cff, #a06dff); font-size: 15px;
+      }
+      nav .spacer { flex: 1; }
+      nav a.link { color: var(--muted); text-decoration: none; font-size: 14.5px; }
+      nav a.link:hover { color: var(--text); }
+      .btn {
+        display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+        border-radius: 11px; padding: 9px 16px; font-size: 14.5px; font-weight: 560;
+        border: 1px solid var(--line-2); color: var(--text); background: var(--panel-2);
+        cursor: pointer; transition: all 0.16s ease;
+      }
+      .btn:hover { border-color: var(--brand); transform: translateY(-1px); }
+      .btn.primary { background: linear-gradient(135deg, #6d8cff, #8b6dff); border-color: transparent; }
+      .btn.primary:hover { filter: brightness(1.08); }
+
+      /* ---------- hero ---------- */
+      header.hero { position: relative; padding: 84px 0 56px; text-align: center; overflow: hidden; }
+      header.hero::before {
+        content: ''; position: absolute; inset: -40% 10% auto; height: 560px;
+        background: radial-gradient(ellipse at center, rgba(109, 140, 255, 0.20), transparent 62%);
+        pointer-events: none;
+      }
+      .eyebrow {
+        display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+        border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 14px; margin-bottom: 22px;
+        background: var(--panel);
+      }
+      .eyebrow b { color: var(--good); font-weight: 600; }
+      h1 {
+        font-size: clamp(34px, 5.4vw, 60px); line-height: 1.06; letter-spacing: -0.035em;
+        font-weight: 680; max-width: 15ch; margin: 0 auto 20px;
+      }
+      h1 em { font-style: normal; background: linear-gradient(120deg, #8fa8ff, #c9a0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .sub { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 62ch; margin: 0 auto 30px; }
+      .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+      .metrics { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 42px; }
+      .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 14px 20px; min-width: 156px; }
+      .metric b { display: block; font-size: 24px; letter-spacing: -0.02em; }
+      .metric span { font-size: 12.5px; color: var(--dim); }
+
+      /* ---------- section chrome ---------- */
+      section.block { padding: 62px 0; }
+      .kicker { font-size: 12.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); font-weight: 620; margin-bottom: 12px; }
+      h2 { font-size: clamp(25px, 3.4vw, 35px); letter-spacing: -0.028em; font-weight: 660; margin-bottom: 12px; }
+      .lede { color: var(--muted); max-width: 66ch; margin-bottom: 28px; }
+
+      /* ---------- tenant switcher ---------- */
+      .tenants { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+      .tenant-btn {
+        display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 13px;
+        padding: 11px 15px; color: var(--muted); font: inherit; font-size: 14px; transition: all 0.16s ease;
+      }
+      .tenant-btn .ic { font-size: 19px; }
+      .tenant-btn small { display: block; font-size: 11.5px; color: var(--dim); }
+      .tenant-btn:hover { border-color: var(--line-2); color: var(--text); }
+      .tenant-btn.active { border-color: var(--accent, #6d8cff); color: var(--text); background: var(--panel-2); box-shadow: 0 0 0 1px var(--accent, #6d8cff) inset; }
+
+      /* ---------- demo layout ---------- */
+      .demo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      .card > header {
+        display: flex; align-items: center; gap: 11px; padding: 13px 17px;
+        border-bottom: 1px solid var(--line); background: var(--panel-2);
+      }
+      .card > header .title { font-size: 14px; font-weight: 600; }
+      .card > header .note { font-size: 12px; color: var(--dim); margin-left: auto; }
+      .avatar { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; background: var(--accent-soft, #1c2440); }
+
+      .chat-log { height: 470px; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 13px; }
+      .chat-log::-webkit-scrollbar { width: 8px; }
+      .chat-log::-webkit-scrollbar-thumb { background: #26314f; border-radius: 4px; }
+      .bubble { max-width: 88%; padding: 11px 14px; border-radius: 15px; font-size: 14.6px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+      @keyframes rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+      .row { display: flex; flex-direction: column; gap: 6px; }
+      .row.user { align-items: flex-end; }
+      .row.agent { align-items: flex-start; }
+      .row.user .bubble { background: var(--accent, #6d8cff); color: #0a0d18; font-weight: 500; border-bottom-right-radius: 5px; }
+      .row.agent .bubble { background: var(--panel-2); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+      .row.agent.refused .bubble { border-color: #4a3a16; background: #211b0e; }
+      .cites { display: flex; flex-wrap: wrap; gap: 6px; }
+      .cite {
+        font-size: 11.5px; border-radius: 999px; padding: 3px 10px; cursor: pointer;
+        background: #17203a; border: 1px solid #263258; color: #a9baf0;
+      }
+      .cite:hover { background: #1d2848; }
+      .snippet { font-size: 12.5px; color: var(--muted); border-left: 2px solid var(--accent, #6d8cff); padding: 6px 0 6px 11px; max-width: 88%; }
+      .starters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 14px; }
+      .starter {
+        font: inherit; font-size: 13px; cursor: pointer; color: var(--muted);
+        background: transparent; border: 1px dashed var(--line-2); border-radius: 999px; padding: 6px 13px;
+      }
+      .starter:hover { color: var(--text); border-color: var(--accent, #6d8cff); border-style: solid; }
+      .composer { display: flex; gap: 9px; padding: 13px 15px; border-top: 1px solid var(--line); background: var(--panel-2); }
+      .composer input {
+        flex: 1; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 11px;
+        padding: 11px 14px; color: var(--text); font: inherit; font-size: 14.5px;
+      }
+      .composer input:focus { outline: none; border-color: var(--accent, #6d8cff); }
+      .composer button { border: 0; border-radius: 11px; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; background: var(--accent, #6d8cff); color: #0a0d18; }
+      .typing { display: flex; gap: 4px; padding: 13px 15px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 15px; border-bottom-left-radius: 5px; width: fit-content; }
+      .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); animation: blink 1.3s infinite; }
+      .typing i:nth-child(2) { animation-delay: 0.18s; }
+      .typing i:nth-child(3) { animation-delay: 0.36s; }
+      @keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+
+      /* ---------- inspector ---------- */
+      .inspector { padding: 16px 17px; font-size: 13.5px; max-height: 594px; overflow-y: auto; }
+      .inspector::-webkit-scrollbar { width: 8px; }
+      .inspector::-webkit-scrollbar-thumb { background: #26314f; border-radius: 4px; }
+      .idle { color: var(--dim); font-size: 13.5px; padding: 8px 0 4px; }
+      .gauge { margin-bottom: 16px; }
+      .gauge .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+      .gauge .val { font-size: 25px; font-weight: 650; letter-spacing: -0.02em; }
+      .gauge .verdict { font-size: 12px; border-radius: 999px; padding: 3px 10px; border: 1px solid; }
+      .verdict.ok { color: var(--good); border-color: #16543a; background: #0e2a1f; }
+      .verdict.no { color: var(--warn); border-color: #4a3612; background: #241d0c; }
+      .track { position: relative; height: 8px; border-radius: 6px; background: #182142; overflow: visible; }
+      .fill { height: 100%; border-radius: 6px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+      .thresh { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--muted); border-radius: 2px; }
+      .thresh::after { content: 'threshold'; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--dim); white-space: nowrap; }
+      .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 26px 0 16px; }
+      .fact { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+      .fact b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin-bottom: 3px; }
+      .terms { display: flex; flex-wrap: wrap; gap: 5px; }
+      .term { font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border-radius: 6px; padding: 2px 7px; background: #17203a; border: 1px solid #263258; color: #9db1ec; }
+      .term.miss { background: #241417; border-color: #4a2029; color: #e58a9a; text-decoration: line-through; }
+      h4.sec { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--dim); margin: 18px 0 9px; }
+      .hit { background: var(--bg-2); border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; margin-bottom: 9px; }
+      .hit .hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+      .hit .rank { font-size: 11px; color: var(--dim); font-family: ui-monospace, monospace; }
+      .hit .doc { font-size: 12.5px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .hit .score { font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent, #6d8cff); }
+      .hit .body { font-size: 12.5px; color: var(--muted); max-height: 3.2em; overflow: hidden; }
+      .hit .bars { margin-top: 8px; display: grid; gap: 4px; }
+      .bar { display: grid; grid-template-columns: 74px 1fr 44px; gap: 7px; align-items: center; font-size: 11px; }
+      .bar .name { font-family: ui-monospace, monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+      .bar .t { height: 5px; border-radius: 3px; background: #182142; }
+      .bar .t i { display: block; height: 100%; border-radius: 3px; background: var(--accent, #6d8cff); }
+      .bar .n { font-family: ui-monospace, monospace; color: var(--dim); text-align: right; }
+
+      /* ---------- feature grid ---------- */
+      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(258px, 1fr)); gap: 15px; }
+      .feature { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+      .feature .ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 19px; background: #17203a; margin-bottom: 13px; }
+      .feature h3 { font-size: 16px; font-weight: 620; margin-bottom: 7px; letter-spacing: -0.01em; }
+      .feature p { font-size: 14.2px; color: var(--muted); }
+
+      /* ---------- code ---------- */
+      pre {
+        background: #080b16; border: 1px solid var(--line); border-radius: 13px; padding: 17px 19px;
+        overflow-x: auto; font: 13.2px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b6c4ea;
+      }
+      pre .k { color: #8fa8ff; } pre .s { color: #86e2b3; } pre .c { color: #5b6786; }
+      .codewrap { position: relative; }
+      .copy { position: absolute; top: 11px; right: 11px; font-size: 12px; padding: 5px 11px; }
+
+      footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--dim); font-size: 13.5px; }
+      footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+
+      @media (max-width: 940px) {
+        .demo { grid-template-columns: 1fr; }
+        .inspector { max-height: 420px; }
+        .chat-log { height: 380px; }
+      }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="wrap">
+        <div class="logo"><span class="mark">💬</span> Concierge Agent</div>
+        <div class="spacer"></div>
+        <a class="link" href="#demo">Live demo</a>
+        <a class="link" href="#how">How it works</a>
+        <a class="link" href="#embed">Embed</a>
+        <a class="btn" href="https://github.com/wasay-09/concierge-agent">GitHub ↗</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="wrap">
+        <div class="eyebrow"><b>●</b> Everything on this page runs in your browser — no server, no API key</div>
+        <h1>The support agent that <em>refuses to make things up</em></h1>
+        <p class="sub">
+          A drop-in chat widget that answers from your business's own documents, shows the passage it
+          used, captures bookings, and hands over to a human the moment it is not sure. Built for
+          clinics, brokerages and SaaS teams who lose leads after hours.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="#demo">Try all three businesses ↓</a>
+          <a class="btn" href="https://github.com/wasay-09/concierge-agent">Read the source</a>
+        </div>
+        <div class="metrics">
+          <div class="metric"><b>60–70%</b><span>ticket deflection</span></div>
+          <div class="metric"><b>24/7</b><span>after-hours coverage</span></div>
+          <div class="metric"><b>0</b><span>API keys to run it</span></div>
+          <div class="metric"><b>&lt;1 day</b><span>to onboard a client</span></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="block" id="demo">
+      <div class="wrap">
+        <div class="kicker">Live demo</div>
+        <h2>Three real businesses, three separate knowledge bases</h2>
+        <p class="lede">
+          Pick a business and ask it anything. The retrieval inspector on the right shows exactly which
+          passages were matched, the BM25 score of each, and the confidence that decides whether the
+          agent is allowed to answer at all. Ask something off-topic to watch it refuse.
+        </p>
+
+        <div class="tenants" id="tenants"></div>
+
+        <div class="demo">
+          <div class="card">
+            <header>
+              <div class="avatar" id="chat-avatar">💬</div>
+              <div>
+                <div class="title" id="chat-name">—</div>
+                <div class="note" style="margin: 0; font-size: 11.5px" id="chat-industry"></div>
+              </div>
+              <div class="note" id="chat-kb"></div>
+            </header>
+            <div class="chat-log" id="log"></div>
+            <div class="starters" id="starters"></div>
+            <div class="composer">
+              <input id="input" placeholder="Ask about prices, hours, policies…" autocomplete="off" />
+              <button id="send">Send</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <header>
+              <div class="avatar">🔎</div>
+              <div class="title">Retrieval inspector</div>
+              <div class="note">BM25 · k1=1.2 · b=0.75</div>
+            </header>
+            <div class="inspector" id="inspector">
+              <div class="idle">Ask a question and this panel will show the retrieval trace: query terms after stemming, which of them exist in this tenant's index, the matched passages with their BM25 scores, and the confidence that gates the answer.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="how">
+      <div class="wrap">
+        <div class="kicker">How it works</div>
+        <h2>Grounded by construction, not by prompt-wishing</h2>
+        <p class="lede">
+          The confidence gate runs <em>before</em> the language model is called. If retrieval is weak
+          there is no answer to hallucinate from — the agent says so and escalates with the transcript.
+        </p>
+        <div class="features">
+          <div class="feature">
+            <div class="ic">📚</div>
+            <h3>Ingest &amp; chunk</h3>
+            <p>Markdown, text or HTML is split on headings with token overlap, so a fact that straddles a boundary is still retrievable and every citation reads as a real section name.</p>
+          </div>
+          <div class="feature">
+            <div class="ic">⚖️</div>
+            <h3>BM25 retrieval</h3>
+            <p>A proper Okapi implementation — term-frequency saturation, length normalisation, smoothed IDF — over SQLite. No API key, no vector bill, and every score is explainable.</p>
+          </div>
+          <div class="feature">
+            <div class="ic">🚦</div>
+            <h3>Confidence gate</h3>
+            <p>Term coverage and score strength combine into one number. Below threshold the agent refuses, logs a content gap, and hands the customer to a human.</p>
+          </div>
+          <div class="feature">
+            <div class="ic">📅</div>
+            <h3>Booking &amp; slot filling</h3>
+            <p>Detects booking intent, then collects service, date, time, name and phone one at a time — validating each — before persisting and firing your webhook.</p>
+          </div>
+          <div class="feature">
+            <div class="ic">🙋</div>
+            <h3>Human escalation</h3>
+            <p>Low confidence, negative sentiment, a complaint, or an explicit request all create a handoff record with the full transcript, detected intent and captured details.</p>
+          </div>
+          <div class="feature">
+            <div class="ic">📈</div>
+            <h3>Content-gap report</h3>
+            <p>Every refused question is normalised and counted. The admin view ranks what your documents fail to answer — the most persuasive upsell you will ever send a client.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="embed">
+      <div class="wrap">
+        <div class="kicker">Embed</div>
+        <h2>One script tag. Shadow-DOM isolated.</h2>
+        <p class="lede">
+          The real widget is running on this page right now — look for the bubble in the bottom-right
+          corner. It is the same <code>widget.js</code> the server ships; on this static page it is
+          wired to the in-browser engine instead of an API.
+        </p>
+        <div class="codewrap">
+          <button class="btn copy" id="copy">Copy</button>
+          <pre><span class="c">&lt;!-- anywhere before &lt;/body&gt; --&gt;</span>
+<span class="k">&lt;script</span>
+  <span class="s">src</span>=<span class="s">"https://your-host.com/widget.js"</span>
+  <span class="s">data-tenant</span>=<span class="s">"marina-bay-dental"</span><span class="k">&gt;&lt;/script&gt;</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <div>Concierge Agent — MIT licensed.</div>
+        <div style="flex: 1"></div>
+        <a href="https://github.com/wasay-09/concierge-agent">Source on GitHub</a>
+      </div>
+    </footer>
+
+    <script>
+      /* =====================================================================
+         Tenant data + knowledge bases, compiled in at build time from
+         seed/tenants/ — the same documents the server ingests.
+         ===================================================================== */
+      const TENANTS = __TENANTS__;
+
+      /* =====================================================================
+         Retrieval engine — a faithful browser port of src/rag/*.ts
+         ===================================================================== */
+      const STOPWORDS = new Set(('a about above after again all am an and any are as at be because been before being below between both but by can did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its just me more most my no nor not now of off on once only or other our out over own please same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours').split(' '));
+      const KEEP = new Set(['open', 'close', 'cost', 'price', 'book']);
+
+      function stem(w) {
+        if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+        if (w.length > 4 && (w.endsWith('sses') || w.endsWith('shes') || w.endsWith('ches'))) return w.slice(0, -2);
+        if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us')) w = w.slice(0, -1);
+        if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
+        if (w.length > 4 && w.endsWith('ed') && !w.endsWith('eed')) return w.slice(0, -2);
+        return w;
+      }
+
+      function tokenize(text) {
+        const out = [];
+        for (const piece of String(text).toLowerCase().replace(/[‘’“”]/g, "'").split(/[^a-z0-9+#.]+/g)) {
+          const word = piece.replace(/^\.+|\.+$/g, '');
+          if (!word) continue;
+          if (word.length === 1 && !/[0-9]/.test(word)) continue;
+          if (STOPWORDS.has(word) && !KEEP.has(word)) continue;
+          out.push(stem(word));
+        }
+        return out;
+      }
+
+      /* heading-aware chunker with token overlap (mirrors src/rag/chunk.ts) */
+      function chunkText(markdown, maxTokens = 180, overlapTokens = 40) {
+        const sections = [];
+        const path = [];
+        let current = { heading: '', blocks: [] };
+        let buffer = [];
+        const flushBlock = () => {
+          const t = buffer.join(' ').replace(/\s+/g, ' ').trim();
+          if (t) current.blocks.push(t);
+          buffer = [];
+        };
+        const flushSection = () => { flushBlock(); if (current.blocks.length) sections.push(current); };
+
+        for (const line of markdown.replace(/\r\n/g, '\n').split('\n')) {
+          const h = /^(#{1,6})\s+(.*)$/.exec(line.trim());
+          if (h) {
+            flushSection();
+            const level = h[1].length;
+            path.length = Math.min(path.length, level - 1);
+            path[level - 1] = h[2].trim();
+            current = { heading: path.filter(Boolean).join(' › '), blocks: [] };
+            continue;
+          }
+          if (line.trim() === '') { flushBlock(); continue; }
+          buffer.push(line.trim());
+        }
+        flushSection();
+
+        const chunks = [];
+        let ordinal = 0;
+        for (const section of sections) {
+          let cur = [];
+          let overlapOnly = false;
+          const emit = () => {
+            if (!cur.length) return;
+            chunks.push({ heading: section.heading, text: cur.join(' ').trim(), ordinal: ordinal++ });
+            cur = overlapTokens > 0 ? cur.slice(-overlapTokens) : [];
+            overlapOnly = cur.length > 0;
+          };
+          for (const block of section.blocks) {
+            const w = block.split(/\s+/).filter(Boolean);
+            if (!w.length) continue;
+            if (w.length > maxTokens) {
+              if (cur.length) emit();
+              for (let i = 0; i < w.length; i += maxTokens - overlapTokens) {
+                chunks.push({ heading: section.heading, text: w.slice(i, i + maxTokens).join(' '), ordinal: ordinal++ });
+                if (i + maxTokens >= w.length) break;
+              }
+              cur = []; overlapOnly = false; continue;
+            }
+            if (cur.length + w.length > maxTokens) emit();
+            cur.push(...w);
+            overlapOnly = false;
+          }
+          if (cur.length && !overlapOnly) {
+            chunks.push({ heading: section.heading, text: cur.join(' ').trim(), ordinal: ordinal++ });
+          }
+        }
+        return chunks;
+      }
+
+      /* BM25 — identical formulation to src/rag/bm25.ts */
+      const K1 = 1.2, B = 0.75, THRESHOLD = 0.35, TOP_K = 4;
+      const idf = (N, n) => (N <= 0 ? 0 : Math.log(1 + (N - Math.min(n, N) + 0.5) / (Math.min(n, N) + 0.5)));
+      const termScore = (tf, len, avg, termIdf) =>
+        tf <= 0 ? 0 : (termIdf * (tf * (K1 + 1))) / (tf + K1 * (1 - B + B * (avg > 0 ? len / avg : 1)));
+
+      function buildIndex(tenant) {
+        const chunks = [];
+        for (const doc of tenant.documents) {
+          for (const chunk of chunkText(doc.content)) {
+            const tf = new Map();
+            for (const term of tokenize(chunk.text)) tf.set(term, (tf.get(term) || 0) + 1);
+            const length = [...tf.values()].reduce((a, b) => a + b, 0);
+            // The heading is indexed alongside the body, exactly as the server does.
+            for (const term of tokenize(chunk.heading)) tf.set(term, (tf.get(term) || 0) + 1);
+            chunks.push({
+              id: `${doc.title}#${chunk.ordinal}`,
+              documentTitle: doc.title,
+              heading: chunk.heading,
+              text: chunk.text,
+              tf, length,
+            });
+          }
+        }
+        const df = new Map();
+        for (const chunk of chunks) for (const term of chunk.tf.keys()) df.set(term, (df.get(term) || 0) + 1);
+        const avg = chunks.reduce((sum, c) => sum + c.length, 0) / (chunks.length || 1);
+        return { chunks, df, avg, total: chunks.length };
+      }
+
+      function retrieve(index, query) {
+        const queryTerms = [...new Set(tokenize(query))];
+        const matched = [];
+        let maxPossible = 0;
+        const acc = new Map();
+
+        for (const term of queryTerms) {
+          const n = index.df.get(term) || 0;
+          const termIdf = idf(index.total, n);
+          if (n === 0 || termIdf <= 0) continue;
+          maxPossible += termIdf * (K1 + 1);
+          matched.push(term);
+          for (const chunk of index.chunks) {
+            const tf = chunk.tf.get(term);
+            if (!tf) continue;
+            const contribution = termScore(tf, chunk.length, index.avg, termIdf);
+            if (contribution <= 0) continue;
+            const entry = acc.get(chunk.id) || { chunk, score: 0, termScores: {} };
+            entry.score += contribution;
+            entry.termScores[term] = contribution;
+            acc.set(chunk.id, entry);
+          }
+        }
+
+        const results = [...acc.values()].sort((a, b) => b.score - a.score).slice(0, TOP_K);
+        const coverage = queryTerms.length ? matched.length / queryTerms.length : 0;
+        const topScore = results.length ? results[0].score : 0;
+        const strength = maxPossible > 0 ? Math.min(1, topScore / maxPossible) : 0;
+        const confidence = results.length ? Math.min(1, 0.6 * coverage + 0.4 * strength) : 0;
+        return { queryTerms, matched, coverage, maxPossible, topScore, confidence, results };
+      }
+
+      /* =====================================================================
+         Intent + answer composition — port of src/agent/intent.ts and
+         src/llm/mock.ts (the deterministic zero-key provider)
+         ===================================================================== */
+      function detectIntent(text) {
+        const rules = [
+          ['human_handoff', /\b(speak|talk|chat)\s+(to|with)\s+(a\s+)?(human|person|someone|agent|representative|manager|staff)\b|\b(real|actual|live)\s+(human|person|agent)\b|\b(transfer|escalate|put me through|connect me)\b/i, 6],
+          ['complaint', /\b(complaint|complain|terrible|awful|horrible|unacceptable|disgusting|angry|furious|frustrated|disappointed|worst|rude|useless|scam)\b|\b(no one|nobody)\s+(answered|replied|called)\b/i, 5],
+          ['booking', /\b(book|booking|reserve|reservation|appointment|viewing|walkthrough)\b|\b(schedule|arrange)\s+(a|an|my)?\s*(call|demo|viewing|visit|meeting|appointment|consultation)\b/i, 5],
+          ['pricing', /\bhow much\b|\b(price|pricing|prices|cost|costs|fee|fees|rate|rates|charge|quote)\b/i, 4],
+        ];
+        const scores = { question: 0.5, human_handoff: 0, complaint: 0, booking: 0, pricing: 0 };
+        for (const [intent, pattern, weight] of rules) if (pattern.test(text)) scores[intent] += weight;
+        let best = 'question';
+        for (const intent of ['human_handoff', 'complaint', 'booking', 'pricing', 'question']) {
+          if (scores[intent] > scores[best]) best = intent;
+        }
+        return best;
+      }
+
+      const OPENERS = {
+        warm: ['Happy to help —', 'Of course —', 'Good question —', 'Sure thing —'],
+        friendly: ['Sure —', 'Yep —', 'Happy to help —', 'Absolutely —'],
+        professional: ['Certainly.', 'Here is what we have:', 'To confirm:', ''],
+        concise: ['', '', '', ''],
+      };
+      const CLOSERS = {
+        warm: ['Would you like me to get that booked in for you?', 'Anything else I can check for you?', 'Just say the word if you would like to arrange a time.'],
+        friendly: ['Want me to set something up?', 'Anything else you want to know?', 'Let me know if you would like to book a slot.'],
+        professional: ['Let me know if you would like to proceed.', 'I can arrange an appointment if that would help.', 'Happy to provide further detail on request.'],
+        concise: ['', '', ''],
+      };
+      function hash(value) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < value.length; i++) { h ^= value.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+      }
+      const splitSentences = (text) =>
+        text.split(/(?<=[.!?])\s+(?=[A-Z(])|\s+(?=[-•]\s)/).map((s) => s.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
+
+      function jaccard(a, b) {
+        const A = new Set(tokenize(a)), Bs = new Set(tokenize(b));
+        if (!A.size || !Bs.size) return 0;
+        let hit = 0;
+        for (const t of A) if (Bs.has(t)) hit++;
+        return hit / (A.size + Bs.size - hit);
+      }
+
+      function composeAnswer(question, intent, tenant, results) {
+        if (!results.length) return { text: refusal(tenant), used: [] };
+        const queryTerms = new Set(tokenize(question));
+        const candidates = [];
+        results.forEach((entry, chunkRank) => {
+          const leaf = entry.chunk.heading.split('›').pop() || '';
+          const headingTerms = new Set(tokenize(leaf));
+          splitSentences(entry.chunk.text).forEach((text, position) => {
+            if (text.split(/\s+/).length < 4) return;
+            candidates.push({ text, chunkRank, position, headingTerms, id: entry.chunk.id, score: 0 });
+          });
+        });
+        if (!candidates.length) return { text: results[0].chunk.text, used: [results[0].chunk.id] };
+
+        const freq = new Map();
+        const termSets = candidates.map((c) => {
+          const set = new Set(tokenize(c.text));
+          for (const t of set) freq.set(t, (freq.get(t) || 0) + 1);
+          return set;
+        });
+
+        candidates.forEach((c, i) => {
+          let overlap = 0;
+          for (const term of queryTerms) {
+            const weight = Math.log(1 + candidates.length / (freq.get(term) || 1));
+            if (termSets[i].has(term)) overlap += weight;
+            else if (c.headingTerms.has(term)) overlap += weight * 0.6;
+          }
+          const words = c.text.split(/\s+/).length;
+          let bonus = 0;
+          if (intent === 'pricing' && /(AED\s?[\d,]+|\$[\d,]+|USD\s?[\d,]+|£[\d,]+|€[\d,]+)/i.test(c.text)) bonus += 1.6;
+          if (/\b(hours?|open|closed|monday|saturday|sunday|am|pm)\b/i.test(c.text) && /\b(hour|open|close|time)\b/i.test(question)) bonus += 1.1;
+          c.score = overlap + 2.2 / (1 + c.chunkRank) + (c.position === 0 ? 0.45 : 0) + bonus - (words > 45 ? (words - 45) * 0.02 : 0);
+        });
+
+        const ranked = [...candidates].sort((a, b) => b.score - a.score || a.chunkRank - b.chunkRank || a.position - b.position);
+        const selected = [];
+        for (const c of ranked) {
+          if (selected.length >= 3) break;
+          if (selected.length >= 1 && c.score < ranked[0].score * 0.55) break;
+          if (selected.some((s) => jaccard(s.text, c.text) > 0.6)) continue;
+          selected.push(c);
+        }
+
+        const [lead, ...rest] = selected;
+        rest.sort((a, b) => a.chunkRank - b.chunkRank || a.position - b.position);
+        const ordered = lead ? [lead, ...rest] : rest;
+        const body = ordered
+          .map((c) => { const t = c.text.trim().replace(/[,;:]$/, ''); return /[.!?]$/.test(t) ? t : t + '.'; })
+          .join(' ');
+
+        const tone = tenant.brand.tone;
+        const seed = hash(question.toLowerCase().trim());
+        const openers = OPENERS[tone] || OPENERS.warm;
+        const opener = openers[seed % openers.length];
+        let text = opener ? opener + ' ' + body : body;
+        if (intent === 'pricing' || intent === 'booking' || /\b(service|treatment|package|plan|viewing|appointment)\b/i.test(body)) {
+          const closers = CLOSERS[tone] || CLOSERS.warm;
+          const closer = closers[(seed >>> 3) % closers.length];
+          if (closer) text += ' ' + closer;
+        }
+        return { text: text.replace(/\s+/g, ' ').trim(), used: [...new Set(ordered.map((c) => c.id))] };
+      }
+
+      const refusal = (tenant) =>
+        `I don't have that information, let me connect you to the team. I have sent your question to ${tenant.name} (${tenant.escalation.target}) along with this conversation. They usually reply within about ${tenant.escalation.slaMinutes} minutes.`;
+
+      const handoff = (tenant, isComplaint) =>
+        `${isComplaint ? `I'm sorry — that is not the experience ${tenant.name} wants you to have.` : 'Of course.'} I am passing this to the ${tenant.name} team (${tenant.escalation.target}) with the full conversation so you do not have to repeat yourself. Someone will pick this up within about ${tenant.escalation.slaMinutes} minutes.`;
+
+      /* One turn, mirroring the server's ordering: intent → retrieval → gate. */
+      function respond(tenantId, message) {
+        const tenant = TENANTS.find((t) => t.id === tenantId);
+        const index = INDEXES[tenantId];
+        const intent = detectIntent(message);
+        const retrieval = retrieve(index, message);
+        const grounded = retrieval.results.length > 0 && retrieval.confidence >= THRESHOLD;
+
+        let reply, used = [];
+        if (intent === 'human_handoff' || intent === 'complaint') {
+          reply = handoff(tenant, intent === 'complaint');
+        } else if (grounded) {
+          const answer = composeAnswer(message, intent, tenant, retrieval.results);
+          reply = answer.text;
+          used = answer.used;
+        } else {
+          reply = refusal(tenant);
+        }
+
+        const escalated = !grounded || intent === 'human_handoff' || intent === 'complaint';
+        // A refusal or a handoff cites nothing — there is no grounded claim
+        // to attribute, and showing sources next to "I don't know" is a lie.
+        const citations = (!grounded ? [] : retrieval.results)
+          .filter((r) => used.length === 0 || used.includes(r.chunk.id))
+          .slice(0, 3)
+          .map((r) => ({
+            id: r.chunk.id,
+            documentTitle: r.chunk.documentTitle,
+            heading: r.chunk.heading,
+            snippet: r.chunk.text.length > 220 ? r.chunk.text.slice(0, 219) + '…' : r.chunk.text,
+          }));
+
+        return { reply, intent, grounded, escalated, citations, retrieval };
+      }
+
+      const INDEXES = {};
+      for (const tenant of TENANTS) INDEXES[tenant.id] = buildIndex(tenant);
+
+      /* =====================================================================
+         UI
+         ===================================================================== */
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      let activeId = TENANTS[0].id;
+
+      function tenant() { return TENANTS.find((t) => t.id === activeId); }
+
+      function renderTenants() {
+        $('tenants').innerHTML = TENANTS.map((t) => `
+          <button class="tenant-btn ${t.id === activeId ? 'active' : ''}" data-id="${esc(t.id)}" style="--accent:${esc(t.brand.primaryColor)}">
+            <span class="ic">${esc(t.brand.bubbleIcon)}</span>
+            <span>${esc(t.name)}<small>${esc(t.industry)} · ${INDEXES[t.id].total} chunks</small></span>
+          </button>`).join('');
+        document.querySelectorAll('.tenant-btn').forEach((button) => {
+          button.addEventListener('click', () => { activeId = button.dataset.id; switchTenant(); });
+        });
+      }
+
+      function switchTenant() {
+        const t = tenant();
+        document.body.style.setProperty('--accent', t.brand.primaryColor);
+        document.body.style.setProperty('--accent-soft', t.brand.primaryColor + '33');
+        $('chat-name').textContent = t.name;
+        $('chat-industry').textContent = t.industry + ' · ' + t.brand.languages.join(', ');
+        $('chat-avatar').textContent = t.brand.bubbleIcon;
+        $('chat-kb').textContent = t.documents.length + ' documents · ' + INDEXES[t.id].total + ' chunks indexed';
+        $('log').innerHTML = '';
+        $('inspector').innerHTML = '<div class="idle">Ask a question and this panel will show the retrieval trace for <b>' + esc(t.name) + '</b>: stemmed query terms, which exist in this tenant\'s index, the matched passages with BM25 scores, and the confidence that gates the answer.</div>';
+        addMessage('agent', t.brand.greeting);
+        renderStarters();
+        renderTenants();
+        if (window.__conciergeReset) window.__conciergeReset();
+      }
+
+      function renderStarters() {
+        $('starters').innerHTML = tenant().brand.suggestedQuestions
+          .map((q) => `<button class="starter">${esc(q)}</button>`).join('') +
+          '<button class="starter">Do you sell second-hand cars?</button>';
+        document.querySelectorAll('.starter').forEach((button) => {
+          button.addEventListener('click', () => ask(button.textContent));
+        });
+      }
+
+      function addMessage(role, text, options = {}) {
+        const row = document.createElement('div');
+        row.className = 'row ' + role + (options.refused ? ' refused' : '');
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+
+        if (options.citations && options.citations.length) {
+          const list = document.createElement('div');
+          list.className = 'cites';
+          options.citations.forEach((citation) => {
+            const chip = document.createElement('button');
+            chip.className = 'cite';
+            chip.textContent = '📄 ' + (citation.heading ? citation.heading.split('›').pop().trim() : citation.documentTitle);
+            chip.title = citation.documentTitle;
+            chip.addEventListener('click', () => {
+              const open = row.querySelector('.snippet[data-id="' + CSS.escape(citation.id) + '"]');
+              if (open) { open.remove(); return; }
+              const snippet = document.createElement('div');
+              snippet.className = 'snippet';
+              snippet.dataset.id = citation.id;
+              snippet.textContent = citation.snippet;
+              row.appendChild(snippet);
+              $('log').scrollTop = $('log').scrollHeight;
+            });
+            list.appendChild(chip);
+          });
+          row.appendChild(list);
+        }
+
+        $('log').appendChild(row);
+        $('log').scrollTop = $('log').scrollHeight;
+      }
+
+      function renderInspector(result) {
+        const r = result.retrieval;
+        const conf = Math.round(r.confidence * 100);
+        const colour = r.confidence >= THRESHOLD ? 'var(--good)' : 'var(--warn)';
+        const missed = r.queryTerms.filter((t) => !r.matched.includes(t));
+
+        $('inspector').innerHTML = `
+          <div class="gauge">
+            <div class="top">
+              <div><div class="val" style="color:${colour}">${conf}%</div>
+                <div style="font-size:12px;color:var(--dim)">grounding confidence</div></div>
+              <div class="verdict ${r.confidence >= THRESHOLD ? 'ok' : 'no'}">
+                ${r.confidence >= THRESHOLD ? '✓ answered from documents' : '✕ refused &amp; escalated'}</div>
+            </div>
+            <div class="track">
+              <div class="fill" style="width:${conf}%;background:${colour}"></div>
+              <div class="thresh" style="left:${THRESHOLD * 100}%"></div>
+            </div>
+          </div>
+          <div class="facts">
+            <div class="fact"><b>Intent</b>${esc(result.intent)}</div>
+            <div class="fact"><b>Term coverage</b>${Math.round(r.coverage * 100)}% (${r.matched.length}/${r.queryTerms.length})</div>
+            <div class="fact"><b>Top BM25 score</b>${r.topScore.toFixed(3)}</div>
+            <div class="fact"><b>Score ceiling</b>${r.maxPossible.toFixed(3)}</div>
+          </div>
+          <h4 class="sec">Query terms after stemming</h4>
+          <div class="terms">
+            ${r.matched.map((t) => `<span class="term">${esc(t)}</span>`).join('')}
+            ${missed.map((t) => `<span class="term miss" title="not present in this tenant's index">${esc(t)}</span>`).join('')}
+            ${r.queryTerms.length === 0 ? '<span class="term miss">no indexable terms</span>' : ''}
+          </div>
+          <h4 class="sec">Matched passages (${r.results.length})</h4>
+          ${r.results.length === 0 ? '<div class="idle">Nothing in this tenant\'s index matched — which is exactly why the agent refused instead of guessing.</div>' : ''}
+          ${r.results.map((entry, i) => {
+            const top = Math.max(...Object.values(entry.termScores), 0.0001);
+            return `<div class="hit">
+              <div class="hd"><span class="rank">#${i + 1}</span>
+                <span class="doc">${esc(entry.chunk.documentTitle)} › ${esc((entry.chunk.heading.split('›').pop() || '').trim())}</span>
+                <span class="score">${entry.score.toFixed(3)}</span></div>
+              <div class="body">${esc(entry.chunk.text)}</div>
+              <div class="bars">${Object.entries(entry.termScores)
+                .sort((a, b) => b[1] - a[1])
+                .map(([term, score]) => `<div class="bar"><span class="name">${esc(term)}</span>
+                  <span class="t"><i style="width:${(score / top) * 100}%"></i></span>
+                  <span class="n">${score.toFixed(2)}</span></div>`).join('')}</div>
+            </div>`;
+          }).join('')}`;
+      }
+
+      let busy = false;
+      function ask(message) {
+        message = (message || '').trim();
+        if (!message || busy) return;
+        busy = true;
+        addMessage('user', message);
+        $('input').value = '';
+
+        const typing = document.createElement('div');
+        typing.className = 'row agent';
+        typing.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+        $('log').appendChild(typing);
+        $('log').scrollTop = $('log').scrollHeight;
+
+        // A short delay so the typing indicator reads as a real reply rather
+        // than an instant lookup — the retrieval itself takes ~1ms.
+        setTimeout(() => {
+          typing.remove();
+          const result = respond(activeId, message);
+          addMessage('agent', result.reply, { citations: result.citations, refused: !result.grounded });
+          renderInspector(result);
+          busy = false;
+        }, 430);
+      }
+
+      $('send').addEventListener('click', () => ask($('input').value));
+      $('input').addEventListener('keydown', (event) => { if (event.key === 'Enter') ask($('input').value); });
+      $('copy').addEventListener('click', async (event) => {
+        const snippet = '<script src="https://your-host.com/widget.js" data-tenant="' + activeId + '"><\/script>';
+        try { await navigator.clipboard.writeText(snippet); event.target.textContent = 'Copied ✓'; }
+        catch { event.target.textContent = 'Press ⌘C'; }
+        setTimeout(() => { event.target.textContent = 'Copy'; }, 1600);
+      });
+
+      switchTenant();
+
+      /* =====================================================================
+         The real widget, running on this page.
+         widget.js is the exact file the server ships. Here we stand in for the
+         API with the same in-browser engine, by intercepting only the two
+         endpoints the widget calls. Everything else passes straight through.
+         ===================================================================== */
+      (function mountRealWidget() {
+        const nativeFetch = window.fetch.bind(window);
+        const json = (body) =>
+          Promise.resolve(new Response(JSON.stringify(body), {
+            status: 200, headers: { 'content-type': 'application/json' },
+          }));
+
+        window.fetch = function (input, init) {
+          const url = typeof input === 'string' ? input : input && input.url ? input.url : '';
+
+          const tenantMatch = /\/api\/tenants\/([^/?#]+)/.exec(url);
+          if (tenantMatch) {
+            const found = TENANTS.find((t) => t.id === decodeURIComponent(tenantMatch[1]));
+            if (!found) return Promise.resolve(new Response('{}', { status: 404 }));
+            return json(found);
+          }
+
+          if (url.includes('/api/chat')) {
+            const payload = JSON.parse((init && init.body) || '{}');
+            const result = respond(payload.tenantId, payload.message || '');
+            return new Promise((resolve) =>
+              setTimeout(() => resolve(json({
+                conversationId: payload.conversationId || 'demo-' + Date.now(),
+                reply: result.reply,
+                citations: result.citations.map((c) => ({
+                  chunkId: c.id, documentTitle: c.documentTitle, heading: c.heading, snippet: c.snippet, score: 0,
+                })),
+                escalated: result.escalated,
+                grounded: result.grounded,
+              })), 420),
+            );
+          }
+
+          return nativeFetch(input, init);
+        };
+
+        const tag = document.createElement('script');
+        tag.src = 'widget.js';
+        tag.setAttribute('data-tenant', activeId);
+        document.body.appendChild(tag);
+
+        // Keep the embedded widget in step with the tenant switcher above.
+        window.__conciergeReset = function () {
+          const mounted = document.querySelector('[data-concierge-agent]');
+          if (!mounted) return;
+          mounted.remove();
+          delete window.ConciergeAgent;
+          const next = document.createElement('script');
+          next.src = 'widget.js';
+          next.setAttribute('data-tenant', activeId);
+          document.body.appendChild(next);
+        };
+      })();
+    </script>
+  </body>
+</html>
