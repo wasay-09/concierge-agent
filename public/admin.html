@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Concierge — Admin</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #131a2e;
+        --panel-2: #182140;
+        --line: #253055;
+        --text: #e8ecf7;
+        --muted: #93a0c4;
+        --brand: #6d8cff;
+        --good: #34d399;
+        --warn: #fbbf24;
+        --bad: #f87171;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: var(--bg); color: var(--text); min-height: 100vh;
+        font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        padding: 18px 28px; border-bottom: 1px solid var(--line);
+        background: #121a33; position: sticky; top: 0; z-index: 10;
+      }
+      h1 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+      .badge { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+      .spacer { flex: 1; }
+      select, input, button {
+        font: inherit; color: var(--text); background: var(--panel-2);
+        border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px;
+      }
+      button { cursor: pointer; }
+      button:hover { border-color: var(--brand); }
+      main { padding: 24px 28px 60px; max-width: 1240px; margin: 0 auto; }
+      nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; }
+      nav button { background: transparent; border-color: transparent; color: var(--muted); padding: 7px 14px; }
+      nav button.active { background: var(--panel-2); border-color: var(--line); color: var(--text); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 26px; }
+      .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+      .stat .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+      .stat .value { font-size: 28px; font-weight: 640; margin-top: 6px; letter-spacing: -0.02em; }
+      .stat .value.good { color: var(--good); }
+      .stat .value.warn { color: var(--warn); }
+      .stat .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 20px; }
+      section h2 { font-size: 14px; font-weight: 620; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { text-align: left; padding: 11px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+      tr:last-child td { border-bottom: 0; }
+      tr.clickable:hover { background: var(--panel-2); cursor: pointer; }
+      .tag { display: inline-block; font-size: 11.5px; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); color: var(--muted); }
+      .tag.bad { color: var(--bad); border-color: #4b2230; background: #2a1520; }
+      .tag.good { color: var(--good); border-color: #14432f; background: #10291f; }
+      .tag.warn { color: var(--warn); border-color: #4a3612; background: #2a2210; }
+      .empty { padding: 26px 18px; color: var(--muted); font-size: 14px; }
+      .truncate { max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      pre { background: #0d1327; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font-size: 12.5px; color: #b9c6ea; margin: 8px 18px 18px; }
+      .transcript { margin: 10px 18px 18px; display: grid; gap: 8px; }
+      .turn { border-radius: 10px; padding: 9px 12px; font-size: 13.5px; border: 1px solid var(--line); }
+      .turn.user { background: #17203c; }
+      .turn.agent { background: #101731; color: var(--muted); }
+      .turn b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 3px; }
+      @media (max-width: 640px) { main, header { padding-left: 14px; padding-right: 14px; } .truncate { max-width: 200px; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Concierge Admin</h1>
+      <span class="badge" id="mode">…</span>
+      <div class="spacer"></div>
+      <select id="tenant"></select>
+      <input id="token" type="password" placeholder="Admin token (if set)" style="width: 190px" />
+      <button id="refresh">Refresh</button>
+    </header>
+
+    <main>
+      <nav>
+        <button data-tab="overview" class="active">Overview</button>
+        <button data-tab="conversations">Conversations</button>
+        <button data-tab="bookings">Bookings</button>
+        <button data-tab="escalations">Escalations</button>
+        <button data-tab="gaps">Content gaps</button>
+        <button data-tab="events">Webhook log</button>
+      </nav>
+      <div id="view"></div>
+    </main>
+
+    <script>
+      const view = document.getElementById('view');
+      const tenantSelect = document.getElementById('tenant');
+      const tokenInput = document.getElementById('token');
+      let tab = 'overview';
+
+      tokenInput.value = localStorage.getItem('concierge:token') || '';
+      tokenInput.addEventListener('change', () => {
+        localStorage.setItem('concierge:token', tokenInput.value);
+        render();
+      });
+
+      const esc = (v) =>
+        String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      async function api(path) {
+        const headers = {};
+        if (tokenInput.value) headers.authorization = 'Bearer ' + tokenInput.value;
+        const response = await fetch(path, { headers });
+        if (response.status === 401) throw new Error('Unauthorized — enter the admin token above.');
+        if (!response.ok) throw new Error('Request failed: ' + response.status);
+        return response.json();
+      }
+
+      const pct = (value) => (value * 100).toFixed(1) + '%';
+
+      function stat(label, value, hint, tone) {
+        return `<div class="stat"><div class="label">${esc(label)}</div>
+          <div class="value ${tone || ''}">${esc(value)}</div>
+          ${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</div>`;
+      }
+
+      function table(head, rows, empty) {
+        if (!rows.length) return `<div class="empty">${esc(empty)}</div>`;
+        return `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${rows.join('')}</tbody></table>`;
+      }
+
+      const views = {
+        async overview(tenant) {
+          const data = await api(`/api/admin/overview?tenant=${encodeURIComponent(tenant)}`);
+          const a = data.analytics;
+          return `
+            <div class="grid">
+              ${stat('Deflection rate', pct(a.deflectionRate), 'Handled with no human handoff', a.deflectionRate >= 0.6 ? 'good' : 'warn')}
+              ${stat('Escalation rate', pct(a.escalationRate), 'Conversations passed to a human')}
+              ${stat('Avg messages to resolution', a.avgMessagesToResolution, 'Customer turns, deflected chats')}
+              ${stat('Grounded answers', pct(a.groundedAnswerRate), 'Answered from documents', a.groundedAnswerRate >= 0.7 ? 'good' : 'warn')}
+              ${stat('Conversations', a.conversations)}
+              ${stat('Bookings captured', a.bookings, a.confirmedBookings + ' confirmed')}
+              ${stat('Avg confidence', a.avgConfidence)}
+              ${stat('Content gaps', a.contentGaps, 'Distinct unanswered questions', a.contentGaps > 0 ? 'warn' : 'good')}
+            </div>
+            <section><h2>Top unanswered questions — content gap report</h2>
+              ${table(['Question', 'Times asked', 'Avg confidence', 'Last asked'],
+                data.contentGaps.map((g) => `<tr><td class="truncate">${esc(g.question)}</td><td>${g.count}</td><td>${g.avgConfidence.toFixed(3)}</td><td>${esc(g.lastAsked.slice(0, 16).replace('T', ' '))}</td></tr>`),
+                'No gaps yet — every question so far was answerable from the knowledge base.')}
+            </section>
+            <section><h2>Recent escalations</h2>
+              ${table(['Reason', 'Question', 'When'],
+                data.recentEscalations.map((e) => `<tr><td><span class="tag bad">${esc(e.reason)}</span></td><td class="truncate">${esc(e.lastQuestion)}</td><td>${esc(e.createdAt.slice(0, 16).replace('T', ' '))}</td></tr>`),
+                'No escalations yet.')}
+            </section>
+            <section><h2>Recent bookings</h2>
+              ${table(['Name', 'Service', 'When', 'Status'],
+                data.recentBookings.map((b) => `<tr><td>${esc(b.name || '—')}</td><td>${esc(b.service || '—')}</td><td>${esc([b.preferredDate, b.preferredTime].filter(Boolean).join(' ') || '—')}</td><td><span class="tag ${b.status === 'confirmed' ? 'good' : 'warn'}">${esc(b.status)}</span></td></tr>`),
+                'No bookings yet.')}
+            </section>`;
+        },
+
+        async conversations(tenant) {
+          const data = await api(`/api/admin/conversations?tenant=${encodeURIComponent(tenant)}`);
+          return `<section><h2>Conversations</h2>
+            ${table(['First message', 'Turns', 'Status', 'Updated'],
+              data.conversations.map((c) => `<tr class="clickable" data-conversation="${esc(c.id)}">
+                <td class="truncate">${esc(c.preview || '(empty)')}</td>
+                <td>${c.turns}</td>
+                <td>${c.escalated ? '<span class="tag bad">escalated</span>' : c.resolved ? '<span class="tag good">resolved</span>' : '<span class="tag">deflected</span>'}</td>
+                <td>${esc(c.updated_at.slice(0, 16).replace('T', ' '))}</td></tr>`),
+              'No conversations yet — open the widget and ask something.')}
+            <div id="detail"></div></section>`;
+        },
+
+        async bookings(tenant) {
+          const data = await api(`/api/admin/bookings?tenant=${encodeURIComponent(tenant)}`);
+          return `<section><h2>Bookings</h2>
+            ${table(['Name', 'Phone', 'Service', 'Date', 'Time', 'Status'],
+              data.bookings.map((b) => `<tr><td>${esc(b.name || '—')}</td><td>${esc(b.phone || '—')}</td><td>${esc(b.service || '—')}</td><td>${esc(b.preferredDate || '—')}</td><td>${esc(b.preferredTime || '—')}</td><td><span class="tag ${b.status === 'confirmed' ? 'good' : 'warn'}">${esc(b.status)}</span></td></tr>`),
+              'No bookings captured yet.')}
+          </section>`;
+        },
+
+        async escalations(tenant) {
+          const data = await api(`/api/admin/escalations?tenant=${encodeURIComponent(tenant)}`);
+          if (!data.escalations.length) return '<section><h2>Escalations</h2><div class="empty">No escalations yet.</div></section>';
+          return data.escalations.map((e) => `<section>
+            <h2>${esc(e.reason)} — ${esc(e.createdAt.slice(0, 16).replace('T', ' '))}</h2>
+            <table><tbody>
+              <tr><th>Intent</th><td>${esc(e.intent)}</td></tr>
+              <tr><th>Sentiment</th><td>${e.sentiment}</td></tr>
+              <tr><th>Route to</th><td>${esc(e.target)}</td></tr>
+              <tr><th>Question</th><td>${esc(e.lastQuestion)}</td></tr>
+            </tbody></table>
+            <div class="transcript">${e.transcript.map((t) => `<div class="turn ${t.role}"><b>${esc(t.role)}</b>${esc(t.content)}</div>`).join('')}</div>
+          </section>`).join('');
+        },
+
+        async gaps(tenant) {
+          const data = await api(`/api/admin/content-gaps?tenant=${encodeURIComponent(tenant)}`);
+          return `<section><h2>Content gaps — what your documents don't answer</h2>
+            ${table(['Question', 'Times asked', 'Avg confidence', 'Last asked'],
+              data.contentGaps.map((g) => `<tr><td>${esc(g.question)}</td><td>${g.count}</td><td>${g.avgConfidence.toFixed(3)}</td><td>${esc(g.lastAsked.slice(0, 16).replace('T', ' '))}</td></tr>`),
+              'Nothing here yet. Every question so far was answerable.')}
+          </section>`;
+        },
+
+        async events(tenant) {
+          const data = await api(`/api/admin/events?tenant=${encodeURIComponent(tenant)}`);
+          if (!data.events.length) return '<section><h2>Webhook log</h2><div class="empty">No webhook deliveries yet.</div></section>';
+          return `<section><h2>Webhook log</h2>${data.events.map((e) => `
+            <table><tbody>
+              <tr><th>${esc(e.type)}</th><td>${esc(e.delivery)} · ${esc(e.created_at.slice(0, 16).replace('T', ' '))}</td></tr>
+            </tbody></table>
+            <pre>${esc(JSON.stringify(e.payload, null, 2))}</pre>`).join('')}</section>`;
+        },
+      };
+
+      async function render() {
+        const tenant = tenantSelect.value;
+        if (!tenant) return;
+        view.innerHTML = '<div class="empty">Loading…</div>';
+        try {
+          view.innerHTML = await views[tab](tenant);
+          view.querySelectorAll('[data-conversation]').forEach((row) => {
+            row.addEventListener('click', async () => {
+              const detail = document.getElementById('detail');
+              const data = await api(`/api/admin/conversations/${row.dataset.conversation}?tenant=${encodeURIComponent(tenant)}`);
+              detail.innerHTML = `<div class="transcript">${data.messages.map((m) => `
+                <div class="turn ${m.role}"><b>${esc(m.role)}${m.confidence !== null ? ` · confidence ${m.confidence.toFixed(2)} · ${m.grounded ? 'grounded' : 'refused'}` : ''}</b>${esc(m.content)}</div>`).join('')}</div>`;
+              detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+          });
+        } catch (error) {
+          view.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+        }
+      }
+
+      document.querySelectorAll('nav button').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
+          button.classList.add('active');
+          tab = button.dataset.tab;
+          render();
+        });
+      });
+      document.getElementById('refresh').addEventListener('click', render);
+      tenantSelect.addEventListener('change', render);
+
+      (async function boot() {
+        const health = await fetch('/health').then((r) => r.json());
+        document.getElementById('mode').textContent =
+          `${health.provider} · ${health.retriever}${health.demoMode ? ' · demo mode' : ''}`;
+        const { tenants } = await fetch('/api/tenants').then((r) => r.json());
+        tenantSelect.innerHTML = tenants
+          .map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`)
+          .join('');
+        render();
+      })();
+    </script>
+  </body>
+</html>
