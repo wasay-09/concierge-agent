@@ -3,235 +3,807 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Concierge Agent — grounded AI support &amp; booking for real businesses</title>
     <meta
       name="description"
       content="An embeddable AI support agent that answers only from a business's own documents, cites its sources, captures bookings, and escalates to a human when it cannot help. Try it live — everything runs in your browser."
     />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+    <meta name="theme-color" content="#0d0c0b" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230d0c0b'/><path d='M7 12.5A3.5 3.5 0 0 1 10.5 9h11A3.5 3.5 0 0 1 25 12.5v5A3.5 3.5 0 0 1 21.5 21H14l-4.6 3.4A.6.6 0 0 1 8.5 24v-3.4A3.5 3.5 0 0 1 7 17.5z' fill='%23f0b45f'/></svg>"
+    />
     <style>
+      /* =====================================================================
+         WARM GLASS — a conversation, not a support console.
+         Base warm charcoal, one amber accent, roomy rounded translucent
+         surfaces. Every value below is on the shared scale: spacing
+         4/8/12/16/24/32/48/64/96/128, radius 8/12/16/20/28/999.
+         ===================================================================== */
       :root {
-        --bg: #06080f;
-        --bg-2: #0b1020;
-        --panel: #0f1526;
-        --panel-2: #141b30;
-        --line: #1f2942;
-        --line-2: #2a3557;
-        --text: #e9eefb;
-        --muted: #8d9ac2;
-        --dim: #64719a;
-        --brand: #6d8cff;
-        --good: #34d399;
-        --warn: #fbbf24;
-        --bad: #fb7185;
-        --radius: 16px;
+        /* ground + surfaces (warm, never neutral grey) */
+        --ground: #0d0c0b;
+        --ground-2: #100e0d;
+        --card: #151312;
+        --card-2: #1a1715;
+        --hair: rgba(255, 240, 220, 0.075);
+        --hair-2: rgba(255, 240, 220, 0.13);
+        --edge: rgba(255, 244, 228, 0.14); /* bright top edge: light on material */
+        --wash: rgba(255, 240, 220, 0.045);
+        --wash-2: rgba(255, 240, 220, 0.075);
+
+        /* ink — every value below checked ≥4.5:1 on --ground */
+        --ink: #f4ece1; /* 15.9:1 */
+        --ink-2: #b9aea1; /* 8.9:1  */
+        --ink-3: #948a7e; /* 5.2:1  */
+
+        /* one accent. amber #f0b45f on #0d0c0b = 10.6:1 */
+        --amber: #f0b45f;
+        --amber-2: #f7cd91;
+        --amber-dim: rgba(240, 180, 95, 0.16);
+        --amber-line: rgba(240, 180, 95, 0.32);
+        --on-amber: #241a0a; /* 9.4:1 on amber */
+
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-md: 0 12px 28px -12px rgba(0, 0, 0, 0.66), 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-lg: 0 32px 72px -24px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.45);
+
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+        --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+        --r-lg: 28px;
+        --r-md: 20px;
+        --r-sm: 12px;
+
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto,
+          Helvetica, Arial, sans-serif;
       }
+
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      html { scroll-behavior: smooth; }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
       body {
-        background: var(--bg);
-        color: var(--text);
-        font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
+        background: var(--ground);
+        color: var(--ink);
+        font-size: 16px;
+        line-height: 1.6;
         -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
         overflow-x: hidden;
       }
       a { color: inherit; }
-      .wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+      :focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 2px;
+        border-radius: 8px;
+      }
+      .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
+        clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+      }
+      .skip {
+        position: absolute; left: 16px; top: -64px; z-index: 90;
+        background: var(--card-2); border: 1px solid var(--hair-2); color: var(--ink);
+        border-radius: var(--r-sm); padding: 10px 16px; font-size: 14px; text-decoration: none;
+        transition: top 160ms var(--ease-out);
+      }
+      .skip:focus-visible { top: 12px; }
 
-      /* ---------- nav ---------- */
-      nav {
-        position: sticky; top: 0; z-index: 50;
-        backdrop-filter: blur(14px);
-        background: rgba(6, 8, 15, 0.78);
-        border-bottom: 1px solid var(--line);
+      /* ---------- type scale (size-specific tracking) ---------- */
+      h1 {
+        font-size: clamp(34px, 5.4vw, 60px); line-height: 1.04; letter-spacing: -0.035em;
+        font-weight: 640; max-width: 17ch; margin-inline: auto;
       }
-      nav .wrap { display: flex; align-items: center; gap: 18px; height: 62px; }
-      .logo { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.015em; }
-      .logo span.mark {
-        width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
-        background: linear-gradient(135deg, #6d8cff, #a06dff); font-size: 15px;
+      h1 em { font-style: normal; color: var(--amber); }
+      h2 {
+        font-size: clamp(26px, 3.6vw, 38px); line-height: 1.1; letter-spacing: -0.025em;
+        font-weight: 640;
       }
-      nav .spacer { flex: 1; }
-      nav a.link { color: var(--muted); text-decoration: none; font-size: 14.5px; }
-      nav a.link:hover { color: var(--text); }
+      h3 { font-size: 19px; line-height: 1.2; letter-spacing: -0.018em; font-weight: 600; }
+      .lede { font-size: 16px; line-height: 1.6; color: var(--ink-2); max-width: 66ch; }
+      .eyebrow {
+        font-size: 11.5px; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase;
+        font-weight: 600; color: var(--amber);
+      }
+      .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- icons: inline SVG, one stroke weight everywhere ---------- */
+      svg.i {
+        width: 1em; height: 1em; flex: none; display: block;
+        fill: none; stroke: currentColor; stroke-width: 1.6;
+        stroke-linecap: round; stroke-linejoin: round;
+      }
+      svg.i.solid { fill: currentColor; stroke: none; }
+
+      /* ---------- buttons ---------- */
       .btn {
         display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
-        border-radius: 11px; padding: 9px 16px; font-size: 14.5px; font-weight: 560;
-        border: 1px solid var(--line-2); color: var(--text); background: var(--panel-2);
-        cursor: pointer; transition: all 0.16s ease;
+        border-radius: 999px; padding: 10px 18px; font: inherit; font-size: 14.5px;
+        font-weight: 560; letter-spacing: -0.005em; cursor: pointer;
+        border: 1px solid var(--hair-2); color: var(--ink);
+        background: var(--wash);
+        transition: transform 120ms var(--ease-out), background-color 180ms ease,
+          border-color 180ms ease, color 180ms ease;
       }
-      .btn:hover { border-color: var(--brand); transform: translateY(-1px); }
-      .btn.primary { background: linear-gradient(135deg, #6d8cff, #8b6dff); border-color: transparent; }
-      .btn.primary:hover { filter: brightness(1.08); }
+      .btn:active { transform: scale(0.97); }
+      .btn .i { font-size: 15px; }
+      .btn.primary {
+        background: var(--amber); border-color: transparent; color: var(--on-amber); font-weight: 600;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .btn:hover { background: var(--wash-2); border-color: var(--hair-2); }
+        .btn.primary:hover { background: var(--amber-2); }
+      }
+
+      /* ---------- nav: translucent layer, scroll-edge fade ---------- */
+      nav {
+        position: sticky; top: 0; z-index: 50;
+        background: rgba(13, 12, 11, 0.66);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+      }
+      nav::after {
+        content: ''; position: absolute; inset: 100% 0 auto 0; height: 24px; pointer-events: none;
+        background: linear-gradient(rgba(13, 12, 11, 0.7), rgba(13, 12, 11, 0));
+        opacity: 0; transition: opacity 220ms var(--ease-out);
+      }
+      nav[data-scrolled]::after { opacity: 1; }
+      nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+      .logo {
+        display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600;
+        letter-spacing: -0.018em; text-decoration: none;
+      }
+      .logo .mark {
+        width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+        background: var(--amber-dim); border: 1px solid var(--amber-line); color: var(--amber);
+        font-size: 16px;
+      }
+      nav .spacer { flex: 1; }
+      nav .links { display: flex; align-items: center; gap: 4px; }
+      nav a.link {
+        color: var(--ink-2); text-decoration: none; font-size: 14.5px; padding: 8px 12px;
+        border-radius: 999px; transition: color 180ms ease, background-color 180ms ease;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        nav a.link:hover { color: var(--ink); background: var(--wash); }
+      }
 
       /* ---------- hero ---------- */
-      header.hero { position: relative; padding: 84px 0 56px; text-align: center; overflow: hidden; }
+      header.hero { position: relative; padding: 96px 0 64px; text-align: center; }
       header.hero::before {
-        content: ''; position: absolute; inset: -40% 10% auto; height: 560px;
-        background: radial-gradient(ellipse at center, rgba(109, 140, 255, 0.20), transparent 62%);
-        pointer-events: none;
+        content: ''; position: absolute; inset: -180px 0 auto; height: 520px; pointer-events: none;
+        background: radial-gradient(
+          ellipse 60% 50% at 50% 50%,
+          rgba(240, 180, 95, 0.13),
+          rgba(240, 180, 95, 0) 68%
+        );
       }
-      .eyebrow {
-        display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
-        border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 14px; margin-bottom: 22px;
-        background: var(--panel);
+      .live {
+        display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2);
+        border: 1px solid var(--hair); border-radius: 999px; padding: 7px 16px 7px 12px;
+        margin-bottom: 24px; background: var(--wash); backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
       }
-      .eyebrow b { color: var(--good); font-weight: 600; }
-      h1 {
-        font-size: clamp(34px, 5.4vw, 60px); line-height: 1.06; letter-spacing: -0.035em;
-        font-weight: 680; max-width: 15ch; margin: 0 auto 20px;
+      .live .dot {
+        width: 7px; height: 7px; border-radius: 50%; background: var(--amber); flex: none;
+        box-shadow: 0 0 0 3px rgba(240, 180, 95, 0.16);
       }
-      h1 em { font-style: normal; background: linear-gradient(120deg, #8fa8ff, #c9a0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-      .sub { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 62ch; margin: 0 auto 30px; }
+      .hero .sub {
+        font-size: clamp(16px, 1.6vw, 18px); line-height: 1.6; color: var(--ink-2);
+        max-width: 60ch; margin: 20px auto 32px;
+      }
       .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-      .metrics { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 42px; }
-      .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 14px 20px; min-width: 156px; }
-      .metric b { display: block; font-size: 24px; letter-spacing: -0.02em; }
-      .metric span { font-size: 12.5px; color: var(--dim); }
+      .metrics {
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 48px;
+      }
+      .metric {
+        background: var(--wash); border: 1px solid var(--hair); border-top-color: var(--edge);
+        border-radius: var(--r-md); padding: 16px; text-align: left;
+      }
+      .metric b {
+        display: block; font-size: 24px; line-height: 1.2; letter-spacing: -0.025em; font-weight: 600;
+      }
+      .metric span { display: block; font-size: 13.5px; line-height: 1.5; color: var(--ink-3); }
 
       /* ---------- section chrome ---------- */
-      section.block { padding: 62px 0; }
-      .kicker { font-size: 12.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); font-weight: 620; margin-bottom: 12px; }
-      h2 { font-size: clamp(25px, 3.4vw, 35px); letter-spacing: -0.028em; font-weight: 660; margin-bottom: 12px; }
-      .lede { color: var(--muted); max-width: 66ch; margin-bottom: 28px; }
+      section.block { padding: 64px 0; }
+      .block > .wrap > .eyebrow { display: block; margin-bottom: 12px; }
+      .block h2 { margin-bottom: 12px; }
+      .block > .wrap > .lede { margin-bottom: 32px; }
 
-      /* ---------- tenant switcher ---------- */
-      .tenants { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-      .tenant-btn {
-        display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left;
-        background: var(--panel); border: 1px solid var(--line); border-radius: 13px;
-        padding: 11px 15px; color: var(--muted); font: inherit; font-size: 14px; transition: all 0.16s ease;
+      /* ---------- segmented control (one moving indicator) ---------- */
+      .seg-wrap { margin-bottom: 24px; }
+      .seg {
+        position: relative; display: flex; gap: 0; padding: 4px;
+        background: var(--wash); border: 1px solid var(--hair); border-radius: 999px;
+        max-width: 720px;
       }
-      .tenant-btn .ic { font-size: 19px; }
-      .tenant-btn small { display: block; font-size: 11.5px; color: var(--dim); }
-      .tenant-btn:hover { border-color: var(--line-2); color: var(--text); }
-      .tenant-btn.active { border-color: var(--accent, #6d8cff); color: var(--text); background: var(--panel-2); box-shadow: 0 0 0 1px var(--accent, #6d8cff) inset; }
-
-      /* ---------- demo layout ---------- */
-      .demo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-      .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-      .card > header {
-        display: flex; align-items: center; gap: 11px; padding: 13px 17px;
-        border-bottom: 1px solid var(--line); background: var(--panel-2);
+      .seg-ind {
+        position: absolute; top: 4px; left: 4px; height: calc(100% - 8px);
+        border-radius: 999px; pointer-events: none;
+        background: var(--card-2); border: 1px solid var(--hair-2); border-top-color: var(--edge);
+        box-shadow: var(--shadow-sm);
+        transform: translate3d(0, 0, 0); will-change: transform;
       }
-      .card > header .title { font-size: 14px; font-weight: 600; }
-      .card > header .note { font-size: 12px; color: var(--dim); margin-left: auto; }
-      .avatar { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; background: var(--accent-soft, #1c2440); }
+      .seg-btn {
+        position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px;
+        background: none; border: 0; cursor: pointer; font: inherit; text-align: left;
+        color: var(--ink-3); padding: 9px 14px; border-radius: 999px;
+        transition: color 200ms var(--ease-out), transform 120ms var(--ease-out);
+      }
+      .seg-btn:active { transform: scale(0.98); }
+      .seg-btn[aria-checked='true'] { color: var(--ink); }
+      .seg-btn .glyph { font-size: 17px; color: var(--ink-3); transition: color 200ms var(--ease-out); }
+      .seg-btn[aria-checked='true'] .glyph { color: var(--amber); }
+      .seg-btn .txt { min-width: 0; }
+      .seg-btn .nm {
+        display: block; font-size: 14px; font-weight: 560; letter-spacing: -0.01em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .seg-btn .mt {
+        display: block; font-size: 11.5px; line-height: 1.4; color: var(--ink-3);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .seg-btn:hover { color: var(--ink-2); }
+      }
 
-      .chat-log { height: 470px; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 13px; }
-      .chat-log::-webkit-scrollbar { width: 8px; }
-      .chat-log::-webkit-scrollbar-thumb { background: #26314f; border-radius: 4px; }
-      .bubble { max-width: 88%; padding: 11px 14px; border-radius: 15px; font-size: 14.6px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-      @keyframes rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
-      .row { display: flex; flex-direction: column; gap: 6px; }
+      /* ---------- the stage: chat surface + glass trace layer over it ------- */
+      .stage { position: relative; }
+      .chat {
+        background: var(--card); border: 1px solid var(--hair); border-top-color: var(--edge);
+        border-radius: var(--r-lg); box-shadow: var(--shadow-md);
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      .chat > header {
+        display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+        background: linear-gradient(var(--wash), rgba(255, 240, 220, 0.015));
+      }
+      .chat > header .av {
+        width: 38px; height: 38px; border-radius: var(--r-sm); display: grid; place-items: center;
+        background: var(--amber-dim); border: 1px solid var(--amber-line); color: var(--amber);
+        font-size: 19px; flex: none;
+      }
+      .chat > header .who { min-width: 0; flex: 1; }
+      .chat > header .nm {
+        font-size: 15px; font-weight: 600; letter-spacing: -0.015em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .chat > header .mt {
+        font-size: 12.5px; line-height: 1.45; color: var(--ink-3);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .trace-toggle {
+        display: none; align-items: center; gap: 8px; flex: none;
+        background: var(--wash); border: 1px solid var(--hair); border-radius: 999px;
+        color: var(--ink-2); font: inherit; font-size: 13px; padding: 7px 13px; cursor: pointer;
+        transition: transform 120ms var(--ease-out), color 180ms ease, border-color 180ms ease;
+      }
+      .trace-toggle:active { transform: scale(0.97); }
+      .trace-toggle .conf {
+        font-variant-numeric: tabular-nums; color: var(--amber); font-weight: 600;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .trace-toggle:hover { color: var(--ink); border-color: var(--amber-line); }
+      }
+
+      /* message list */
+      .log {
+        position: relative; height: 520px; overflow-y: auto; overscroll-behavior: contain;
+        padding: 8px 20px 16px; scrollbar-width: thin;
+        scrollbar-color: rgba(255, 240, 220, 0.14) transparent;
+        -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0) 0, #000 16px);
+        mask-image: linear-gradient(rgba(0, 0, 0, 0) 0, #000 16px);
+      }
+      .log::-webkit-scrollbar { width: 10px; }
+      .log::-webkit-scrollbar-thumb {
+        background: rgba(255, 240, 220, 0.12); border-radius: 999px;
+        border: 3px solid transparent; background-clip: padding-box;
+      }
+      .rail { width: min(100%, 640px); display: flex; flex-direction: column; gap: 16px; padding-top: 12px; }
+      .row { display: flex; flex-direction: column; gap: 4px; }
       .row.user { align-items: flex-end; }
       .row.agent { align-items: flex-start; }
-      .row.user .bubble { background: var(--accent, #6d8cff); color: #0a0d18; font-weight: 500; border-bottom-right-radius: 5px; }
-      .row.agent .bubble { background: var(--panel-2); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
-      .row.agent.refused .bubble { border-color: #4a3a16; background: #211b0e; }
-      .cites { display: flex; flex-wrap: wrap; gap: 6px; }
+      .bubble {
+        max-width: 84%; padding: 12px 16px; border-radius: var(--r-md);
+        font-size: 15.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .row.user .bubble {
+        background: var(--amber); color: var(--on-amber); font-weight: 500;
+        border-bottom-right-radius: 8px; transform-origin: 100% 100%;
+        box-shadow: 0 2px 10px -4px rgba(240, 180, 95, 0.5);
+      }
+      .row.agent .bubble {
+        background: var(--card-2); border: 1px solid var(--hair); border-top-color: var(--hair-2);
+        border-bottom-left-radius: 8px; transform-origin: 0% 100%;
+      }
+      .row.agent.refused .bubble {
+        background: rgba(240, 180, 95, 0.055); border-color: var(--amber-line);
+      }
+      .escalated {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+        font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600;
+        color: var(--amber); background: var(--amber-dim); border: 1px solid var(--amber-line);
+        border-radius: 999px; padding: 4px 10px;
+      }
+      /* citation chips read as physically attached to the sentence above */
+      .cites {
+        position: relative; display: flex; flex-wrap: wrap; gap: 6px;
+        margin-top: 8px; padding-left: 14px; max-width: 92%;
+      }
+      .cites::before {
+        content: ''; position: absolute; left: 6px; top: -8px; width: 1px;
+        height: calc(100% + 4px); border-radius: 1px;
+        background: linear-gradient(rgba(240, 180, 95, 0.42), rgba(240, 180, 95, 0.05));
+      }
       .cite {
-        font-size: 11.5px; border-radius: 999px; padding: 3px 10px; cursor: pointer;
-        background: #17203a; border: 1px solid #263258; color: #a9baf0;
+        display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+        font: inherit; font-size: 12px; cursor: pointer;
+        background: var(--amber-dim); border: 1px solid transparent; color: var(--amber-2);
+        border-radius: 999px; padding: 4px 11px 4px 9px;
+        transition: transform 140ms var(--ease-out), border-color 180ms ease,
+          background-color 180ms ease;
       }
-      .cite:hover { background: #1d2848; }
-      .snippet { font-size: 12.5px; color: var(--muted); border-left: 2px solid var(--accent, #6d8cff); padding: 6px 0 6px 11px; max-width: 88%; }
-      .starters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 14px; }
+      .cite .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cite .i { font-size: 12px; opacity: 0.85; }
+      .cite:active { transform: scale(0.97); }
+      .cite[data-linked] { border-color: var(--amber-line); background: rgba(240, 180, 95, 0.24); }
+      @media (hover: hover) and (pointer: fine) {
+        .cite:hover { border-color: var(--amber-line); transform: translateY(-1px); }
+      }
+      .snippet {
+        position: relative; margin-top: 8px; margin-left: 14px; max-width: 92%;
+        font-size: 13.5px; line-height: 1.55; color: var(--ink-2);
+        background: var(--wash); border: 1px solid var(--hair); border-left: 2px solid var(--amber-line);
+        border-radius: 4px var(--r-sm) var(--r-sm) 4px; padding: 10px 14px;
+      }
+      .snippet .src {
+        display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+        color: var(--ink-3); margin-bottom: 4px; font-weight: 600;
+      }
+
+      /* typing: three dots, slow calm rhythm, removed the instant the reply lands */
+      .typing {
+        display: flex; align-items: center; gap: 5px; width: fit-content;
+        padding: 15px 18px; background: var(--card-2); border: 1px solid var(--hair);
+        border-radius: var(--r-md); border-bottom-left-radius: 8px; transform-origin: 0% 100%;
+      }
+      .typing i {
+        width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3);
+        animation: dot 1200ms var(--ease-in-out) infinite;
+      }
+      .typing i:nth-child(2) { animation-delay: 140ms; }
+      .typing i:nth-child(3) { animation-delay: 280ms; }
+      @keyframes dot {
+        0%, 100% { opacity: 0.32; transform: translateY(0); }
+        34% { opacity: 1; transform: translateY(-3px); }
+        68% { opacity: 0.32; transform: translateY(0); }
+      }
+
+      /* starters + composer */
+      .starters { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 20px 16px; }
       .starter {
-        font: inherit; font-size: 13px; cursor: pointer; color: var(--muted);
-        background: transparent; border: 1px dashed var(--line-2); border-radius: 999px; padding: 6px 13px;
+        font: inherit; font-size: 13px; cursor: pointer; color: var(--ink-2);
+        background: transparent; border: 1px dashed var(--hair-2); border-radius: 999px;
+        padding: 7px 14px;
+        transition: transform 120ms var(--ease-out), color 180ms ease, border-color 180ms ease,
+          background-color 180ms ease;
       }
-      .starter:hover { color: var(--text); border-color: var(--accent, #6d8cff); border-style: solid; }
-      .composer { display: flex; gap: 9px; padding: 13px 15px; border-top: 1px solid var(--line); background: var(--panel-2); }
-      .composer input {
-        flex: 1; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 11px;
-        padding: 11px 14px; color: var(--text); font: inherit; font-size: 14.5px;
+      .starter:active { transform: scale(0.97); }
+      .starter.probe { border-style: solid; border-color: var(--amber-line); color: var(--amber-2); }
+      @media (hover: hover) and (pointer: fine) {
+        .starter:hover { color: var(--ink); border-color: var(--hair-2); border-style: solid; background: var(--wash); }
+        .starter.probe:hover { background: var(--amber-dim); }
       }
-      .composer input:focus { outline: none; border-color: var(--accent, #6d8cff); }
-      .composer button { border: 0; border-radius: 11px; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; background: var(--accent, #6d8cff); color: #0a0d18; }
-      .typing { display: flex; gap: 4px; padding: 13px 15px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 15px; border-bottom-left-radius: 5px; width: fit-content; }
-      .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); animation: blink 1.3s infinite; }
-      .typing i:nth-child(2) { animation-delay: 0.18s; }
-      .typing i:nth-child(3) { animation-delay: 0.36s; }
-      @keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+      .composer {
+        display: flex; gap: 10px; align-items: center; padding: 12px;
+        background: linear-gradient(rgba(255, 240, 220, 0.015), var(--wash));
+      }
+      .field {
+        flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+        background: var(--ground-2); border: 1px solid var(--hair-2); border-radius: 999px;
+        padding: 0 8px 0 18px;
+        transition: border-color 180ms ease, box-shadow 180ms ease;
+      }
+      .field:focus-within { border-color: var(--amber-line); box-shadow: 0 0 0 3px rgba(240, 180, 95, 0.1); }
+      .field[data-sent] { border-color: var(--amber); }
+      .field input {
+        flex: 1; min-width: 0; background: none; border: 0; color: var(--ink); font: inherit;
+        font-size: 15.5px; padding: 14px 0;
+      }
+      .field input::placeholder { color: var(--ink-3); }
+      .field input:focus { outline: none; }
+      .send {
+        flex: none; width: 40px; height: 40px; border-radius: 999px; border: 0; cursor: pointer;
+        display: grid; place-items: center; background: var(--amber); color: var(--on-amber);
+        transition: transform 120ms var(--ease-out), background-color 180ms ease;
+      }
+      .send .i { font-size: 18px; stroke-width: 2; }
+      .send:active { transform: scale(0.94); }
+      .send:disabled { opacity: 0.45; cursor: default; }
+      @media (hover: hover) and (pointer: fine) {
+        .send:hover:not(:disabled) { background: var(--amber-2); }
+      }
 
-      /* ---------- inspector ---------- */
-      .inspector { padding: 16px 17px; font-size: 13.5px; max-height: 594px; overflow-y: auto; }
-      .inspector::-webkit-scrollbar { width: 8px; }
-      .inspector::-webkit-scrollbar-thumb { background: #26314f; border-radius: 4px; }
-      .idle { color: var(--dim); font-size: 13.5px; padding: 8px 0 4px; }
-      .gauge { margin-bottom: 16px; }
-      .gauge .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
-      .gauge .val { font-size: 25px; font-weight: 650; letter-spacing: -0.02em; }
-      .gauge .verdict { font-size: 12px; border-radius: 999px; padding: 3px 10px; border: 1px solid; }
-      .verdict.ok { color: var(--good); border-color: #16543a; background: #0e2a1f; }
-      .verdict.no { color: var(--warn); border-color: #4a3612; background: #241d0c; }
-      .track { position: relative; height: 8px; border-radius: 6px; background: #182142; overflow: visible; }
-      .fill { height: 100%; border-radius: 6px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-      .thresh { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--muted); border-radius: 2px; }
-      .thresh::after { content: 'threshold'; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--dim); white-space: nowrap; }
-      .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 26px 0 16px; }
-      .fact { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
-      .fact b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin-bottom: 3px; }
-      .terms { display: flex; flex-wrap: wrap; gap: 5px; }
-      .term { font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border-radius: 6px; padding: 2px 7px; background: #17203a; border: 1px solid #263258; color: #9db1ec; }
-      .term.miss { background: #241417; border-color: #4a2029; color: #e58a9a; text-decoration: line-through; }
-      h4.sec { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--dim); margin: 18px 0 9px; }
-      .hit { background: var(--bg-2); border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; margin-bottom: 9px; }
+      /* ---------- the glass trace panel: parallel layer, no scrim ---------- */
+      .trace {
+        position: absolute; top: 24px; bottom: 24px; right: -12px; width: 424px; z-index: 3;
+        display: flex; flex-direction: column; border-radius: var(--r-lg); overflow: hidden;
+        background: rgba(24, 20, 17, 0.66);
+        backdrop-filter: blur(28px) saturate(160%);
+        -webkit-backdrop-filter: blur(28px) saturate(160%);
+        border: 1px solid var(--hair); border-top: 1px solid var(--edge);
+        box-shadow: var(--shadow-lg);
+        transition: transform 320ms var(--ease-drawer), opacity 240ms var(--ease-out);
+      }
+      .stage[data-trace='closed'] .trace {
+        transform: translate3d(calc(100% + 24px), 0, 0) scale(0.99);
+        opacity: 0; pointer-events: none;
+        transition: transform 220ms var(--ease-out), opacity 160ms var(--ease-out);
+      }
+      .trace > header {
+        display: flex; align-items: center; gap: 12px; padding: 16px 18px; flex: none;
+        border-bottom: 1px solid var(--hair);
+      }
+      .trace > header .ttl {
+        font-size: 14px; font-weight: 600; letter-spacing: -0.012em; flex: 1; min-width: 0;
+      }
+      .trace > header .ttl small {
+        display: block; font-size: 11.5px; font-weight: 400; letter-spacing: 0.02em;
+        color: var(--ink-3);
+      }
+      .trace > header .ic {
+        width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none;
+        background: var(--amber-dim); border: 1px solid var(--amber-line); color: var(--amber);
+        font-size: 16px;
+      }
+      .icon-btn {
+        flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
+        background: var(--wash); border: 1px solid var(--hair); color: var(--ink-2); cursor: pointer;
+        font: inherit; transition: transform 120ms var(--ease-out), color 180ms ease;
+      }
+      .icon-btn .i { font-size: 15px; }
+      .icon-btn:active { transform: scale(0.94); }
+      @media (hover: hover) and (pointer: fine) { .icon-btn:hover { color: var(--ink); } }
+      .trace-body {
+        flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px 24px;
+        font-size: 13.5px; scrollbar-width: thin;
+        scrollbar-color: rgba(255, 240, 220, 0.14) transparent;
+        -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0) 0, #000 12px, #000 calc(100% - 12px), rgba(0, 0, 0, 0));
+        mask-image: linear-gradient(rgba(0, 0, 0, 0) 0, #000 12px, #000 calc(100% - 12px), rgba(0, 0, 0, 0));
+      }
+      .trace-body::-webkit-scrollbar { width: 10px; }
+      .trace-body::-webkit-scrollbar-thumb {
+        background: rgba(255, 240, 220, 0.12); border-radius: 999px;
+        border: 3px solid transparent; background-clip: padding-box;
+      }
+      /* designed hidden state — the layer is put away, not lost */
+      .trace-ghost { display: none; }
+      .trace-ghost p { color: var(--ink-3); font-size: 13px; margin-bottom: 16px; max-width: 26ch; }
+
+      /* designed empty state */
+      .empty { padding: 24px 4px; }
+      .empty .badge {
+        width: 44px; height: 44px; border-radius: var(--r-sm); display: grid; place-items: center;
+        background: var(--wash); border: 1px solid var(--hair); color: var(--ink-3); font-size: 21px;
+        margin-bottom: 16px;
+      }
+      .empty h3 { font-size: 15px; letter-spacing: -0.012em; margin-bottom: 8px; }
+      .empty p { color: var(--ink-3); font-size: 13.5px; line-height: 1.6; }
+      .empty ul { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
+      .empty li {
+        display: flex; gap: 10px; align-items: flex-start; color: var(--ink-2); font-size: 13px;
+        line-height: 1.5;
+      }
+      .empty li .i { color: var(--amber); font-size: 14px; margin-top: 3px; }
+
+      /* confidence */
+      .conf-block { margin-bottom: 24px; }
+      .conf-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+      .conf-val {
+        font-size: 34px; line-height: 1; letter-spacing: -0.03em; font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .conf-val small { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+      .conf-lbl { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+      .verdict {
+        margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none;
+        font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;
+        border-radius: 999px; padding: 5px 11px; border: 1px solid;
+      }
+      .verdict .i { font-size: 12px; }
+      .verdict.ok { color: var(--on-amber); background: var(--amber); border-color: transparent; }
+      .verdict.no { color: var(--amber); background: transparent; border-color: var(--amber-line); }
+      .track {
+        position: relative; height: 8px; border-radius: 999px;
+        background: rgba(255, 240, 220, 0.08); overflow: visible;
+      }
+      .track .fill {
+        height: 100%; border-radius: 999px; background: var(--amber); transform-origin: left center;
+        transform: scaleX(0); width: 100%; will-change: transform;
+      }
+      .track[data-below] .fill { background: var(--ink-3); }
+      .thresh {
+        position: absolute; top: -5px; width: 2px; height: 18px; border-radius: 999px;
+        background: var(--ink-2);
+      }
+      .thresh-lbl {
+        position: absolute; top: 18px; font-size: 10.5px; letter-spacing: 0.06em;
+        text-transform: uppercase; color: var(--ink-3); transform: translateX(-50%); white-space: nowrap;
+      }
+      .track-foot { height: 22px; }
+
+      .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; }
+      .fact {
+        background: var(--wash); border: 1px solid var(--hair); border-radius: var(--r-sm);
+        padding: 10px 12px;
+      }
+      .fact b {
+        display: block; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+        color: var(--ink-3); font-weight: 600; margin-bottom: 3px;
+      }
+      .fact span { font-size: 14px; font-variant-numeric: tabular-nums; }
+
+      h4.sec {
+        font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3);
+        font-weight: 600; margin-bottom: 10px;
+      }
+      .terms { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 24px; }
+      .term {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+        border-radius: 8px; padding: 3px 8px; background: var(--amber-dim);
+        border: 1px solid var(--amber-line); color: var(--amber-2);
+      }
+      .term.miss {
+        background: transparent; border-color: var(--hair-2); color: var(--ink-3);
+        text-decoration: line-through; text-decoration-color: var(--ink-3);
+      }
+
+      .hits { display: grid; gap: 8px; }
+      .hit {
+        display: block; width: 100%; text-align: left; font: inherit; cursor: pointer;
+        background: var(--wash); border: 1px solid var(--hair); border-radius: var(--r-md);
+        padding: 12px 14px; color: inherit;
+        transition: transform 160ms var(--ease-out), border-color 200ms ease,
+          background-color 200ms ease;
+      }
+      .hit:active { transform: scale(0.99); }
+      .hit[data-linked] {
+        border-color: var(--amber-line); background: rgba(240, 180, 95, 0.075);
+        box-shadow: 0 0 0 1px var(--amber-line) inset;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .hit:hover { border-color: var(--hair-2); background: var(--wash-2); }
+      }
       .hit .hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-      .hit .rank { font-size: 11px; color: var(--dim); font-family: ui-monospace, monospace; }
-      .hit .doc { font-size: 12.5px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .hit .score { font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent, #6d8cff); }
-      .hit .body { font-size: 12.5px; color: var(--muted); max-height: 3.2em; overflow: hidden; }
-      .hit .bars { margin-top: 8px; display: grid; gap: 4px; }
-      .bar { display: grid; grid-template-columns: 74px 1fr 44px; gap: 7px; align-items: center; font-size: 11px; }
-      .bar .name { font-family: ui-monospace, monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-      .bar .t { height: 5px; border-radius: 3px; background: #182142; }
-      .bar .t i { display: block; height: 100%; border-radius: 3px; background: var(--accent, #6d8cff); }
-      .bar .n { font-family: ui-monospace, monospace; color: var(--dim); text-align: right; }
+      .hit .rank {
+        font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink-3); flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .hit .doc {
+        font-size: 12.5px; font-weight: 600; letter-spacing: -0.008em; flex: 1; min-width: 0;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .hit .score {
+        font-family: ui-monospace, monospace; font-size: 12px; color: var(--amber); flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .hit .body {
+        font-size: 12.5px; line-height: 1.55; color: var(--ink-2);
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+      }
+      .hit[aria-expanded='true'] .body { -webkit-line-clamp: unset; }
+      .hit .bars { margin-top: 10px; display: grid; gap: 5px; }
+      .bar {
+        display: grid; grid-template-columns: 76px minmax(0, 1fr) 42px; gap: 8px; align-items: center;
+        font-size: 11px;
+      }
+      .bar .name {
+        font-family: ui-monospace, monospace; color: var(--ink-3); overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap;
+      }
+      .bar .t { height: 5px; border-radius: 999px; background: rgba(255, 240, 220, 0.08); }
+      .bar .t i {
+        display: block; height: 100%; border-radius: 999px; background: var(--amber);
+        transform-origin: left center; transform: scaleX(0);
+        transition: transform 460ms var(--ease-out);
+      }
+      .bar .n {
+        font-family: ui-monospace, monospace; color: var(--ink-3); text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      /* trace content reveal: small stagger, once per turn */
+      .stg { opacity: 0; transform: translateY(8px); }
+      .stg[data-in] {
+        opacity: 1; transform: none;
+        transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out);
+      }
 
-      /* ---------- feature grid ---------- */
-      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(258px, 1fr)); gap: 15px; }
-      .feature { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-      .feature .ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 19px; background: #17203a; margin-bottom: 13px; }
-      .feature h3 { font-size: 16px; font-weight: 620; margin-bottom: 7px; letter-spacing: -0.01em; }
-      .feature p { font-size: 14.2px; color: var(--muted); }
+      /* ---------- features ---------- */
+      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 16px; }
+      .feature {
+        background: var(--wash); border: 1px solid var(--hair); border-top-color: var(--edge);
+        border-radius: var(--r-lg); padding: 24px;
+      }
+      .feature .ic {
+        width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center;
+        background: var(--amber-dim); border: 1px solid var(--amber-line); color: var(--amber);
+        font-size: 19px; margin-bottom: 16px;
+      }
+      .feature h3 { margin-bottom: 8px; }
+      .feature p { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+      .reveal { opacity: 0; transform: translateY(14px); }
+      .reveal[data-in] {
+        opacity: 1; transform: none;
+        transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
+      }
 
       /* ---------- code ---------- */
-      pre {
-        background: #080b16; border: 1px solid var(--line); border-radius: 13px; padding: 17px 19px;
-        overflow-x: auto; font: 13.2px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b6c4ea;
-      }
-      pre .k { color: #8fa8ff; } pre .s { color: #86e2b3; } pre .c { color: #5b6786; }
       .codewrap { position: relative; }
-      .copy { position: absolute; top: 11px; right: 11px; font-size: 12px; padding: 5px 11px; }
-
-      footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--dim); font-size: 13.5px; }
-      footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-
-      @media (max-width: 940px) {
-        .demo { grid-template-columns: 1fr; }
-        .inspector { max-height: 420px; }
-        .chat-log { height: 380px; }
+      pre {
+        background: var(--ground-2); border: 1px solid var(--hair); border-top-color: var(--edge);
+        border-radius: var(--r-md); padding: 20px 24px; overflow-x: auto;
+        font: 13.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2);
       }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+      pre .k { color: var(--amber-2); }
+      pre .s { color: #d9c7a8; }
+      pre .c { color: var(--ink-3); }
+      .copy { position: absolute; top: 12px; right: 12px; font-size: 12.5px; padding: 7px 14px; }
+
+      /* ---------- footer ---------- */
+      footer { padding: 32px 0 48px; color: var(--ink-3); font-size: 13.5px; }
+      footer::before {
+        content: ''; display: block; height: 1px; margin-bottom: 32px;
+        background: linear-gradient(90deg, transparent, var(--hair) 20%, var(--hair) 80%, transparent);
+      }
+      footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+      footer a { text-decoration: none; color: var(--ink-2); }
+      @media (hover: hover) and (pointer: fine) { footer a:hover { color: var(--ink); } }
+
+      /* =====================================================================
+         Responsive — the trace panel becomes a true slide-over layer, the
+         chat column stays comfortable one-handed.
+         ===================================================================== */
+      /* Wide: the glass layer hovers over the card's right region, so the
+         conversation, the starters and the composer all live to its left and
+         nothing is ever covered. Fixed per breakpoint — opening or hiding the
+         layer reflows nothing. */
+      @media (min-width: 1041px) {
+        .chat > header { padding-right: 448px; }
+        .log, .starters, .composer { width: calc(100% - 436px); }
+        .stage[data-ready][data-trace='closed'] .trace-ghost {
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
+          text-align: center; position: absolute; top: 24px; bottom: 24px; right: -12px;
+          width: 424px; padding: 24px; border-radius: var(--r-lg);
+          border: 1px dashed var(--hair); background: rgba(255, 240, 220, 0.012);
+        }
+      }
+      /* Narrow: the layer rises over the conversation from the composer it was
+         summoned from, and leaves the same way. It stops short of the starters
+         and composer — so it is a parallel layer, not a modal: no scrim, and
+         you can keep typing behind it. --sheet-bottom is measured, not guessed. */
+      @media (max-width: 1040px) {
+        .trace {
+          inset: auto -1px var(--sheet-bottom, 0px) -1px; width: auto;
+          height: min(72%, 480px); border-radius: var(--r-lg) var(--r-lg) 0 0;
+        }
+        .stage[data-trace='closed'] .trace {
+          transform: translate3d(0, calc(100% + var(--sheet-bottom, 0px) + 24px), 0);
+        }
+        .trace-toggle { display: inline-flex; }
+        .rail { width: 100%; }
+      }
+      @media (max-width: 900px) {
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 700px) {
+        .seg { flex-direction: column; max-width: none; }
+        .seg-btn .mt { display: none; }
+        .seg-btn .nm { font-size: 14.5px; }
+        header.hero { padding: 64px 0 48px; }
+        section.block { padding: 48px 0; }
+        .log { height: min(58vh, 460px); padding-inline: 16px; }
+        .chat > header { padding: 14px 16px; }
+        .starters { padding: 4px 16px 12px; }
+        .bubble { max-width: 90%; font-size: 15.5px; }
+        .facts { grid-template-columns: 1fr; }
+        .trace { height: min(76%, 440px); }
+        /* The in-page anchors are duplicated by the hero CTA and the footer, so
+           dropping them here costs no wayfinding and keeps the bar from clipping. */
+        nav .links { display: none; }
+        .live { border-radius: var(--r-md); }
+        .trace-body { padding: 18px 16px 24px; }
+        .trace > header { padding: 14px 16px; }
+      }
+      @media (max-width: 420px) {
+        .wrap { width: min(1180px, 100% - 24px); }
+        .metrics { grid-template-columns: 1fr; gap: 8px; }
+        .metric { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; }
+        .metric b { font-size: 20px; }
+        nav .btn { padding: 10px 13px; }
+        nav .btn .lbl { display: none; }
+        .bar { grid-template-columns: 62px minmax(0, 1fr) 40px; }
+      }
+      /* the embedded widget's launcher sits bottom-right; keep the last row clear */
+      @media (max-width: 900px) { footer { padding-bottom: 96px; } }
+
+      /* =====================================================================
+         Accessibility — all three signals, not just the first.
+         ===================================================================== */
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+          transition-duration: 120ms !important;
+        }
+        .typing i { animation: dotFade 1400ms steps(1, end) infinite !important; }
+        @keyframes dotFade { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+        .reveal, .stg { opacity: 1 !important; transform: none !important; }
+        .trace { transition: opacity 160ms linear !important; }
+        .stage[data-trace='closed'] .trace { transform: none; }
+        .bubble, .typing { transform: none !important; }
+        .track .fill, .bar .t i { transition: none !important; }
+        .btn:active, .cite:active, .hit:active, .send:active, .seg-btn:active, .starter:active,
+        .icon-btn:active { transform: none; }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        nav { background: #0b0a09; backdrop-filter: none; -webkit-backdrop-filter: none; }
+        .live { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+        .trace {
+          background: #171412; backdrop-filter: none; -webkit-backdrop-filter: none;
+        }
+      }
+      @media (prefers-contrast: more) {
+        :root {
+          --ink-2: #ded5c9; --ink-3: #c2b8ab;
+          --hair: rgba(255, 244, 228, 0.28); --hair-2: rgba(255, 244, 228, 0.4);
+          --amber-line: rgba(240, 180, 95, 0.7);
+          --wash: #191614; --wash-2: #201c19; --card: #131110;
+        }
+        nav { background: #0b0a09; backdrop-filter: none; -webkit-backdrop-filter: none; }
+        .live, .trace { background: #171412; backdrop-filter: none; -webkit-backdrop-filter: none; }
+        .metric, .feature, .fact, .hit, .starter, .btn, .seg { border-color: var(--hair-2); }
+        .cite { background: transparent; border-color: var(--amber-line); color: var(--amber); }
+        header.hero::before { display: none; }
+      }
     </style>
   </head>
   <body>
-    <nav>
+    <a class="skip" href="#demo">Skip to the live demo</a>
+
+    <nav id="nav">
       <div class="wrap">
-        <div class="logo"><span class="mark">💬</span> Concierge Agent</div>
+        <a class="logo" href="#top">
+          <span class="mark" aria-hidden="true">
+            <svg class="i" viewBox="0 0 24 24"><path d="M4 9.5A3.5 3.5 0 0 1 7.5 6h9A3.5 3.5 0 0 1 20 9.5v4a3.5 3.5 0 0 1-3.5 3.5H11l-4.2 3a.5.5 0 0 1-.8-.4V17A3.5 3.5 0 0 1 4 13.5z"/></svg>
+          </span>
+          Concierge Agent
+        </a>
         <div class="spacer"></div>
-        <a class="link" href="#demo">Live demo</a>
-        <a class="link" href="#how">How it works</a>
-        <a class="link" href="#embed">Embed</a>
-        <a class="btn" href="https://github.com/wasay-09/concierge-agent">GitHub ↗</a>
+        <div class="links">
+          <a class="link" href="#demo">Live demo</a>
+          <a class="link" href="#how">How it works</a>
+          <a class="link" href="#embed">Embed</a>
+        </div>
+        <a class="btn" href="https://github.com/wasay-09/concierge-agent" aria-label="Concierge Agent source on GitHub">
+          <svg class="i solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.35c-2.22.48-2.69-1.07-2.69-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.88 2.33.67.07-.52.28-.88.5-1.08-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.83-2.15-.09-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.11.17 1.93.08 2.13.52.56.83 1.28.83 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0"/></svg>
+          <span class="lbl">GitHub</span>
+        </a>
       </div>
     </nav>
 
-    <header class="hero">
+    <header class="hero" id="top">
       <div class="wrap">
-        <div class="eyebrow"><b>●</b> Everything on this page runs in your browser — no server, no API key</div>
+        <span class="live">
+          <span class="dot" aria-hidden="true"></span>
+          Everything on this page runs in your browser — no server, no API key
+        </span>
         <h1>The support agent that <em>refuses to make things up</em></h1>
         <p class="sub">
           A drop-in chat widget that answers from your business's own documents, shows the passage it
@@ -239,57 +811,90 @@
           clinics, brokerages and SaaS teams who lose leads after hours.
         </p>
         <div class="cta">
-          <a class="btn primary" href="#demo">Try all three businesses ↓</a>
+          <a class="btn primary" href="#demo">
+            Try all three businesses
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>
+          </a>
           <a class="btn" href="https://github.com/wasay-09/concierge-agent">Read the source</a>
         </div>
         <div class="metrics">
-          <div class="metric"><b>60–70%</b><span>ticket deflection</span></div>
-          <div class="metric"><b>24/7</b><span>after-hours coverage</span></div>
-          <div class="metric"><b>0</b><span>API keys to run it</span></div>
-          <div class="metric"><b>&lt;1 day</b><span>to onboard a client</span></div>
+          <div class="metric"><b class="num">60–70%</b><span>ticket deflection</span></div>
+          <div class="metric"><b class="num">24/7</b><span>after-hours coverage</span></div>
+          <div class="metric"><b class="num">0</b><span>API keys to run it</span></div>
+          <div class="metric"><b class="num">&lt;1 day</b><span>to onboard a client</span></div>
         </div>
       </div>
     </header>
 
     <section class="block" id="demo">
       <div class="wrap">
-        <div class="kicker">Live demo</div>
+        <span class="eyebrow">Live demo</span>
         <h2>Three real businesses, three separate knowledge bases</h2>
         <p class="lede">
-          Pick a business and ask it anything. The retrieval inspector on the right shows exactly which
-          passages were matched, the BM25 score of each, and the confidence that decides whether the
-          agent is allowed to answer at all. Ask something off-topic to watch it refuse.
+          Pick a business and ask it anything. The retrieval trace shows exactly which passages were
+          matched, the BM25 score of each, and the confidence that decides whether the agent is allowed
+          to answer at all. Ask something off-topic to watch it refuse.
         </p>
 
-        <div class="tenants" id="tenants"></div>
-
-        <div class="demo">
-          <div class="card">
-            <header>
-              <div class="avatar" id="chat-avatar">💬</div>
-              <div>
-                <div class="title" id="chat-name">—</div>
-                <div class="note" style="margin: 0; font-size: 11.5px" id="chat-industry"></div>
-              </div>
-              <div class="note" id="chat-kb"></div>
-            </header>
-            <div class="chat-log" id="log"></div>
-            <div class="starters" id="starters"></div>
-            <div class="composer">
-              <input id="input" placeholder="Ask about prices, hours, policies…" autocomplete="off" />
-              <button id="send">Send</button>
-            </div>
+        <div class="seg-wrap">
+          <div class="seg" id="tenants" role="radiogroup" aria-label="Choose a business">
+            <span class="seg-ind" id="seg-ind" aria-hidden="true"></span>
           </div>
+        </div>
 
-          <div class="card">
+        <div class="stage" id="stage" data-trace="closed">
+          <section class="chat" aria-label="Conversation">
             <header>
-              <div class="avatar">🔎</div>
-              <div class="title">Retrieval inspector</div>
-              <div class="note">BM25 · k1=1.2 · b=0.75</div>
+              <div class="av" id="chat-avatar" aria-hidden="true"></div>
+              <div class="who">
+                <div class="nm" id="chat-name">—</div>
+                <div class="mt" id="chat-industry"></div>
+              </div>
+              <button class="trace-toggle" id="trace-open" aria-expanded="false" aria-controls="trace">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+                Trace
+                <span class="conf num" id="trace-badge" aria-hidden="true"></span>
+              </button>
             </header>
-            <div class="inspector" id="inspector">
-              <div class="idle">Ask a question and this panel will show the retrieval trace: query terms after stemming, which of them exist in this tenant's index, the matched passages with their BM25 scores, and the confidence that gates the answer.</div>
+
+            <div class="log" id="log-scroll">
+              <div class="rail" id="log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Messages"></div>
             </div>
+
+            <div class="starters" id="starters" aria-label="Suggested questions"></div>
+
+            <form class="composer" id="composer" autocomplete="off">
+              <label class="sr-only" for="input">Ask this business a question</label>
+              <div class="field" id="field">
+                <input id="input" name="q" placeholder="Ask about prices, hours, policies…" autocomplete="off" />
+                <button class="send" id="send" type="submit">
+                  <span class="sr-only">Send message</span>
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <aside class="trace" id="trace" aria-label="Retrieval trace">
+            <header>
+              <div class="ic" aria-hidden="true">
+                <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+              </div>
+              <div class="ttl">Retrieval trace<small class="mono">BM25 · k1=1.2 · b=0.75</small></div>
+              <button class="icon-btn" id="trace-close">
+                <span class="sr-only">Hide the retrieval trace</span>
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </header>
+            <div class="trace-body" id="inspector"></div>
+          </aside>
+
+          <div class="trace-ghost">
+            <p>The retrieval trace is hidden. Every answer above still shows the passages it used.</p>
+            <button class="btn" type="button" id="trace-show">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+              Show retrieval trace
+            </button>
           </div>
         </div>
       </div>
@@ -297,40 +902,52 @@
 
     <section class="block" id="how">
       <div class="wrap">
-        <div class="kicker">How it works</div>
+        <span class="eyebrow">How it works</span>
         <h2>Grounded by construction, not by prompt-wishing</h2>
         <p class="lede">
           The confidence gate runs <em>before</em> the language model is called. If retrieval is weak
           there is no answer to hallucinate from — the agent says so and escalates with the transcript.
         </p>
         <div class="features">
-          <div class="feature">
-            <div class="ic">📚</div>
+          <div class="feature reveal">
+            <div class="ic" aria-hidden="true">
+              <svg class="i" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H15a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h3.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+            </div>
             <h3>Ingest &amp; chunk</h3>
             <p>Markdown, text or HTML is split on headings with token overlap, so a fact that straddles a boundary is still retrievable and every citation reads as a real section name.</p>
           </div>
-          <div class="feature">
-            <div class="ic">⚖️</div>
+          <div class="feature reveal">
+            <div class="ic" aria-hidden="true">
+              <svg class="i" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5 8h14"/><path d="m5 8-2.5 6h5z"/><path d="m19 8-2.5 6h5z"/><path d="M8 20h8"/></svg>
+            </div>
             <h3>BM25 retrieval</h3>
             <p>A proper Okapi implementation — term-frequency saturation, length normalisation, smoothed IDF — over SQLite. No API key, no vector bill, and every score is explainable.</p>
           </div>
-          <div class="feature">
-            <div class="ic">🚦</div>
+          <div class="feature reveal">
+            <div class="ic" aria-hidden="true">
+              <svg class="i" viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 8 8"/><path d="M4 12a8 8 0 0 1 8-8"/><path d="M4.6 15.5A8 8 0 0 0 12 20a8 8 0 0 0 7.4-4.5"/><path d="m12 12 4-3"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+            </div>
             <h3>Confidence gate</h3>
             <p>Term coverage and score strength combine into one number. Below threshold the agent refuses, logs a content gap, and hands the customer to a human.</p>
           </div>
-          <div class="feature">
-            <div class="ic">📅</div>
+          <div class="feature reveal">
+            <div class="ic" aria-hidden="true">
+              <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M8 3.5v4M16 3.5v4M3.5 10.5h17"/><path d="M8.5 14.5h3"/></svg>
+            </div>
             <h3>Booking &amp; slot filling</h3>
             <p>Detects booking intent, then collects service, date, time, name and phone one at a time — validating each — before persisting and firing your webhook.</p>
           </div>
-          <div class="feature">
-            <div class="ic">🙋</div>
+          <div class="feature reveal">
+            <div class="ic" aria-hidden="true">
+              <svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M17 8.5h4M19 6.5v4"/></svg>
+            </div>
             <h3>Human escalation</h3>
             <p>Low confidence, negative sentiment, a complaint, or an explicit request all create a handoff record with the full transcript, detected intent and captured details.</p>
           </div>
-          <div class="feature">
-            <div class="ic">📈</div>
+          <div class="feature reveal">
+            <div class="ic" aria-hidden="true">
+              <svg class="i" viewBox="0 0 24 24"><path d="M4 19.5V4.5"/><path d="M4 19.5h16"/><path d="m7.5 15 3.5-4.5 3 2.5L20 6.5"/></svg>
+            </div>
             <h3>Content-gap report</h3>
             <p>Every refused question is normalised and counted. The admin view ranks what your documents fail to answer — the most persuasive upsell you will ever send a client.</p>
           </div>
@@ -340,12 +957,12 @@
 
     <section class="block" id="embed">
       <div class="wrap">
-        <div class="kicker">Embed</div>
+        <span class="eyebrow">Embed</span>
         <h2>One script tag. Shadow-DOM isolated.</h2>
         <p class="lede">
           The real widget is running on this page right now — look for the bubble in the bottom-right
-          corner. It is the same <code>widget.js</code> the server ships; on this static page it is
-          wired to the in-browser engine instead of an API.
+          corner. It is the same <code class="mono">widget.js</code> the server ships; on this static
+          page it is wired to the in-browser engine instead of an API.
         </p>
         <div class="codewrap">
           <button class="btn copy" id="copy">Copy</button>
@@ -677,77 +1294,238 @@
 
       const INDEXES = {};
       for (const tenant of TENANTS) INDEXES[tenant.id] = buildIndex(tenant);
-
       /* =====================================================================
-         UI
+         Render layer — no product logic below this line. Everything here is
+         presentation: markup, motion and state for the surfaces above.
          ===================================================================== */
       const $ = (id) => document.getElementById(id);
       const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      let activeId = TENANTS[0].id;
 
+      /* Hand-rolled rAF spring — no library is loadable on a page that makes
+         no network requests. Interruptible: the returned cancel lets a caller
+         re-target from the live on-screen value instead of the target value.
+
+         Configs below are derived from Apple's designer-facing pair rather than
+         guessed: for a unit mass, ω = 2π / response, stiffness = ω², and
+         critical damping = 2ω. So response 0.3s → k 440 / c 42, response 0.35s
+         → k 340 / c 35, response 0.4s → k 250 / c 32. Damping ratio is held at
+         ~1.0 everywhere: nothing here follows a flick, so nothing should bounce. */
+      function spring(from, to, { stiffness = 170, damping = 26, velocity = 0, onUpdate, onRest } = {}) {
+        let v = velocity, x = from, raf, last = null;
+        const step = (t) => {
+          if (last === null) last = t;
+          const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
+          const a = -stiffness * (x - to) - damping * v;
+          v += a * dt; x += v * dt;
+          onUpdate(x);
+          if (Math.abs(x - to) < 0.001 && Math.abs(v) < 0.01) { onUpdate(to); onRest && onRest(); return; }
+          raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+      }
+
+      const mq = (query) =>
+        window.matchMedia ? window.matchMedia(query) : { matches: false, addEventListener() {} };
+      const calmQuery = mq('(prefers-reduced-motion: reduce)');
+      const overlayQuery = mq('(max-width: 1040px)');
+      const calm = () => calmQuery.matches;
+
+      /* Inline SVG only — no emoji as iconography. */
+      const ICON = {
+        doc: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5z"/><path d="M14 3.5V7a.5.5 0 0 0 .5.5H18"/></svg>',
+        check: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+        hand: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M6.5 8.5 12 3.5l5.5 5"/><path d="M4.5 14.5v3A3 3 0 0 0 7.5 20.5h9a3 3 0 0 0 3-3v-3"/></svg>',
+        trace: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
+        dot: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
+      };
+      const GLYPH = {
+        'marina-bay-dental':
+          '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6c1.7 0 2.3-1.1 4-1.1 2 0 3.6 1.7 3.6 4.3 0 3.3-1.2 4.6-1.7 8-.3 2.2-.7 4.2-1.9 4.2-1.3 0-1.4-2.5-1.6-4.2-.2-1.4-.6-2.1-2.4-2.1s-2.2.7-2.4 2.1c-.2 1.7-.3 4.2-1.6 4.2-1.2 0-1.6-2-1.9-4.2-.5-3.4-1.7-4.7-1.7-8 0-2.6 1.6-4.3 3.6-4.3 1.7 0 2.3 1.1 4 1.1Z"/></svg>',
+        'sandstone-properties':
+          '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V9.8l6-4.3 6 4.3V20.5"/><path d="M16 20.5V12.5h4v8"/><path d="M2.5 20.5h19"/><path d="M8.6 20.5V16h2.8v4.5"/></svg>',
+        'northstar-analytics':
+          '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16.5h16.5"/><path d="M7.6 16.5v-4"/><path d="M12 16.5V8.5"/><path d="M16.4 16.5v-6"/></svg>',
+      };
+      const fallbackGlyph =
+        '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5A3.5 3.5 0 0 1 7.5 6h9A3.5 3.5 0 0 1 20 9.5v4a3.5 3.5 0 0 1-3.5 3.5H11l-4.2 3a.5.5 0 0 1-.8-.4V17A3.5 3.5 0 0 1 4 13.5z"/></svg>';
+      const glyphFor = (id) => GLYPH[id] || fallbackGlyph;
+
+      let activeId = TENANTS[0].id;
       function tenant() { return TENANTS.find((t) => t.id === activeId); }
 
+      /* ---------------------------------------------------------------------
+         Segmented control — one indicator moves; nothing cross-fades.
+         X and Y are independent springs so a layout change of axis (the
+         control stacks under 700px) never desyncs them.
+         --------------------------------------------------------------------- */
+      const segState = { x: 0, y: 0 };
+      let cancelSegX = null, cancelSegY = null;
+
+      function paintIndicator() {
+        $('seg-ind').style.transform = `translate3d(${segState.x}px, ${segState.y}px, 0)`;
+      }
+
+      function moveIndicator(animate) {
+        const track = $('tenants');
+        const ind = $('seg-ind');
+        const btn = track.querySelector('.seg-btn[aria-checked="true"]');
+        if (!btn) return;
+        ind.style.width = btn.offsetWidth + 'px';
+        ind.style.height = btn.offsetHeight + 'px';
+        const tx = btn.offsetLeft - 4;
+        const ty = btn.offsetTop - 4;
+        cancelSegX && cancelSegX(); cancelSegY && cancelSegY();
+        if (!animate || calm()) { segState.x = tx; segState.y = ty; paintIndicator(); return; }
+        cancelSegX = spring(segState.x, tx, {
+          stiffness: 440, damping: 42, // response 0.30s
+          onUpdate: (v) => { segState.x = v; paintIndicator(); },
+        });
+        cancelSegY = spring(segState.y, ty, {
+          stiffness: 440, damping: 42, // response 0.30s
+          onUpdate: (v) => { segState.y = v; paintIndicator(); },
+        });
+      }
+
       function renderTenants() {
-        $('tenants').innerHTML = TENANTS.map((t) => `
-          <button class="tenant-btn ${t.id === activeId ? 'active' : ''}" data-id="${esc(t.id)}" style="--accent:${esc(t.brand.primaryColor)}">
-            <span class="ic">${esc(t.brand.bubbleIcon)}</span>
-            <span>${esc(t.name)}<small>${esc(t.industry)} · ${INDEXES[t.id].total} chunks</small></span>
-          </button>`).join('');
-        document.querySelectorAll('.tenant-btn').forEach((button) => {
-          button.addEventListener('click', () => { activeId = button.dataset.id; switchTenant(); });
+        const track = $('tenants');
+        track.querySelectorAll('.seg-btn').forEach((b) => b.remove());
+        TENANTS.forEach((t) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'seg-btn';
+          button.setAttribute('role', 'radio');
+          button.setAttribute('aria-checked', t.id === activeId ? 'true' : 'false');
+          button.tabIndex = t.id === activeId ? 0 : -1;
+          button.dataset.id = t.id;
+          button.innerHTML =
+            `<span class="glyph" aria-hidden="true">${glyphFor(t.id)}</span>` +
+            `<span class="txt"><span class="nm">${esc(t.name)}</span>` +
+            `<span class="mt num">${esc(t.industry)} · ${INDEXES[t.id].total} chunks</span></span>`;
+          button.addEventListener('click', () => {
+            if (t.id === activeId) return;
+            activeId = t.id;
+            switchTenant();
+          });
+          // Roving tabindex: arrows move between segments, exactly as a native
+          // radio group behaves, so the keyboard reaches this like a mouse does.
+          button.addEventListener('keydown', (event) => {
+            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            const buttons = [...track.querySelectorAll('.seg-btn')];
+            const next = buttons[(buttons.indexOf(button) + step + buttons.length) % buttons.length];
+            next.focus();
+            next.click();
+          });
+          track.appendChild(button);
+        });
+        moveIndicator(false);
+      }
+
+      function selectTenantButton() {
+        $('tenants').querySelectorAll('.seg-btn').forEach((b) => {
+          const on = b.dataset.id === activeId;
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+          b.tabIndex = on ? 0 : -1;
+        });
+        moveIndicator(true);
+      }
+
+      /* ---------------------------------------------------------------------
+         Messages — each bubble springs in from its own origin: the user's
+         from the composer corner it was sent from, the agent's from the
+         agent side. Never from scale(0); it starts at 0.94 with form already.
+         --------------------------------------------------------------------- */
+      function springIn(el, role) {
+        if (calm()) { el.style.opacity = ''; el.style.transform = ''; return; }
+        const dx = role === 'user' ? 12 : -12;
+        el.style.willChange = 'transform, opacity';
+        spring(0, 1, {
+          stiffness: 340, damping: 35, // response 0.35s
+          onUpdate: (p) => {
+            const eased = Math.max(0, p);
+            el.style.transform =
+              `translate3d(${((1 - eased) * dx).toFixed(2)}px, ${((1 - eased) * 16).toFixed(2)}px, 0)` +
+              ` scale(${(0.94 + 0.06 * eased).toFixed(4)})`;
+            el.style.opacity = Math.min(1, eased * 2.4).toFixed(3);
+          },
+          onRest: () => { el.style.transform = ''; el.style.opacity = ''; el.style.willChange = ''; },
         });
       }
 
-      function switchTenant() {
-        const t = tenant();
-        document.body.style.setProperty('--accent', t.brand.primaryColor);
-        document.body.style.setProperty('--accent-soft', t.brand.primaryColor + '33');
-        $('chat-name').textContent = t.name;
-        $('chat-industry').textContent = t.industry + ' · ' + t.brand.languages.join(', ');
-        $('chat-avatar').textContent = t.brand.bubbleIcon;
-        $('chat-kb').textContent = t.documents.length + ' documents · ' + INDEXES[t.id].total + ' chunks indexed';
-        $('log').innerHTML = '';
-        $('inspector').innerHTML = '<div class="idle">Ask a question and this panel will show the retrieval trace for <b>' + esc(t.name) + '</b>: stemmed query terms, which exist in this tenant\'s index, the matched passages with BM25 scores, and the confidence that gates the answer.</div>';
-        addMessage('agent', t.brand.greeting);
-        renderStarters();
-        renderTenants();
-        if (window.__conciergeReset) window.__conciergeReset();
+      function primeEntrance(el, role) {
+        if (calm()) return;
+        const dx = role === 'user' ? 12 : -12;
+        el.style.opacity = '0';
+        el.style.transform = `translate3d(${dx}px, 16px, 0) scale(0.94)`;
       }
 
-      function renderStarters() {
-        $('starters').innerHTML = tenant().brand.suggestedQuestions
-          .map((q) => `<button class="starter">${esc(q)}</button>`).join('') +
-          '<button class="starter">Do you sell second-hand cars?</button>';
-        document.querySelectorAll('.starter').forEach((button) => {
-          button.addEventListener('click', () => ask(button.textContent));
-        });
-      }
+      const scroller = () => $('log-scroll');
+      function stickToBottom() { scroller().scrollTop = scroller().scrollHeight; }
 
+      let turnCount = 0;
       function addMessage(role, text, options = {}) {
         const row = document.createElement('div');
         row.className = 'row ' + role + (options.refused ? ' refused' : '');
+
         const bubble = document.createElement('div');
         bubble.className = 'bubble';
         bubble.textContent = text;
+        primeEntrance(bubble, role);
         row.appendChild(bubble);
+
+        if (options.escalated) {
+          const tag = document.createElement('span');
+          tag.className = 'escalated';
+          tag.innerHTML = ICON.hand + 'escalated to a human';
+          row.appendChild(tag);
+        }
+
+        if (options.result) {
+          row.dataset.traceKey = options.result.__key;
+          row._result = options.result;
+        }
 
         if (options.citations && options.citations.length) {
           const list = document.createElement('div');
           list.className = 'cites';
           options.citations.forEach((citation) => {
+            const label = citation.heading
+              ? citation.heading.split('›').pop().trim()
+              : citation.documentTitle;
             const chip = document.createElement('button');
+            chip.type = 'button';
             chip.className = 'cite';
-            chip.textContent = '📄 ' + (citation.heading ? citation.heading.split('›').pop().trim() : citation.documentTitle);
-            chip.title = citation.documentTitle;
+            chip.innerHTML = ICON.doc + `<span class="lbl">${esc(label)}</span>`;
+            chip.title = citation.documentTitle + (citation.heading ? ' › ' + label : '');
+            chip.setAttribute('aria-label', 'Source: ' + citation.documentTitle + ' — ' + label);
+
+            const relate = () => highlightChunk(row.dataset.traceKey, citation.id, false);
+            const unrelate = () => clearHighlight();
+            chip.addEventListener('mouseenter', relate);
+            chip.addEventListener('mouseleave', unrelate);
+            chip.addEventListener('focus', relate);
+            chip.addEventListener('blur', unrelate);
+
             chip.addEventListener('click', () => {
+              // Re-show this turn's trace if the panel has moved on, then
+              // point at the exact chunk this sentence came from.
+              if (row._result && currentTraceKey !== row.dataset.traceKey) renderInspector(row._result);
+              if (overlayQuery.matches) openTrace();
+              highlightChunk(row.dataset.traceKey, citation.id, true);
+
               const open = row.querySelector('.snippet[data-id="' + CSS.escape(citation.id) + '"]');
-              if (open) { open.remove(); return; }
+              if (open) { open.remove(); chip.removeAttribute('data-open'); return; }
               const snippet = document.createElement('div');
               snippet.className = 'snippet';
               snippet.dataset.id = citation.id;
-              snippet.textContent = citation.snippet;
+              snippet.innerHTML =
+                `<span class="src">${esc(citation.documentTitle)}${citation.heading ? ' › ' + esc(label) : ''}</span>`;
+              snippet.appendChild(document.createTextNode(citation.snippet));
               row.appendChild(snippet);
-              $('log').scrollTop = $('log').scrollHeight;
+              chip.setAttribute('data-open', '');
+              stickToBottom();
             });
             list.appendChild(chip);
           });
@@ -755,93 +1533,335 @@
         }
 
         $('log').appendChild(row);
-        $('log').scrollTop = $('log').scrollHeight;
+        stickToBottom();
+        springIn(bubble, role);
+        return row;
+      }
+
+      /* ---------------------------------------------------------------------
+         Trace panel — a parallel layer over the conversation. Translucent
+         and offset, never a scrim: it does not block the flow.
+         --------------------------------------------------------------------- */
+      function openTrace() {
+        const wasClosed = $('stage').dataset.trace !== 'open';
+        $('stage').dataset.trace = 'open';
+        $('trace-open').setAttribute('aria-expanded', 'true');
+        // On a phone the layer rises over the thread; move focus with it so a
+        // keyboard user is not left behind the panel they just summoned.
+        if (wasClosed && overlayQuery.matches && document.activeElement !== document.body) {
+          $('trace-close').focus();
+        }
+      }
+      function closeTrace(returnFocus) {
+        $('stage').dataset.trace = 'closed';
+        $('trace-open').setAttribute('aria-expanded', 'false');
+        if (returnFocus) $('trace-open').focus();
+      }
+      const traceOpen = () => $('stage').dataset.trace === 'open';
+
+      let currentTraceKey = null;
+      function highlightChunk(traceKey, chunkId, scroll) {
+        clearHighlight();
+        if (!traceKey || traceKey !== currentTraceKey) return;
+        const hit = $('inspector').querySelector('[data-chunk-id="' + CSS.escape(chunkId) + '"]');
+        if (!hit) return;
+        hit.setAttribute('data-linked', '');
+        if (scroll && hit.scrollIntoView) {
+          hit.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+        }
+      }
+      function clearHighlight() {
+        $('inspector').querySelectorAll('[data-linked]').forEach((el) => el.removeAttribute('data-linked'));
+      }
+
+      const idleTrace = (name) => `
+        <div class="empty">
+          <div class="badge" aria-hidden="true">${ICON.trace}</div>
+          <h3>Nothing retrieved yet</h3>
+          <p>Ask <b>${esc(name)}</b> a question and this layer will slide over the conversation with the whole retrieval trace.</p>
+          <ul>
+            <li>${ICON.dot}<span>Query terms after stemming, and which of them exist in this tenant's index</span></li>
+            <li>${ICON.dot}<span>Every matched passage with its BM25 score and per-term contribution</span></li>
+            <li>${ICON.dot}<span>The grounding confidence that decides whether an answer is allowed at all</span></li>
+          </ul>
+        </div>`;
+
+      function setIdleTrace() {
+        currentTraceKey = null;
+        $('trace-badge').textContent = '';
+        $('inspector').innerHTML = idleTrace(tenant().name);
+        $('inspector').scrollTop = 0;
+      }
+
+      /* Stagger a group of freshly rendered nodes in. 22ms per item, capped. */
+      function stagger(nodes, per, cap) {
+        nodes.forEach((node, i) => {
+          node.style.transitionDelay = Math.min(i, cap) * per + 'ms';
+        });
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => nodes.forEach((n) => n.setAttribute('data-in', '')));
+        });
       }
 
       function renderInspector(result) {
         const r = result.retrieval;
-        const conf = Math.round(r.confidence * 100);
-        const colour = r.confidence >= THRESHOLD ? 'var(--good)' : 'var(--warn)';
+        const grounded = r.confidence >= THRESHOLD;
         const missed = r.queryTerms.filter((t) => !r.matched.includes(t));
+        currentTraceKey = result.__key;
 
         $('inspector').innerHTML = `
-          <div class="gauge">
-            <div class="top">
-              <div><div class="val" style="color:${colour}">${conf}%</div>
-                <div style="font-size:12px;color:var(--dim)">grounding confidence</div></div>
-              <div class="verdict ${r.confidence >= THRESHOLD ? 'ok' : 'no'}">
-                ${r.confidence >= THRESHOLD ? '✓ answered from documents' : '✕ refused &amp; escalated'}</div>
+          <div class="conf-block stg">
+            <div class="conf-top">
+              <div>
+                <div class="conf-val" id="conf-val">0<small>%</small></div>
+                <div class="conf-lbl">grounding confidence</div>
+              </div>
+              <span class="verdict ${grounded ? 'ok' : 'no'}">
+                ${grounded ? ICON.check + 'answered from documents' : ICON.hand + 'refused &amp; escalated'}
+              </span>
             </div>
-            <div class="track">
-              <div class="fill" style="width:${conf}%;background:${colour}"></div>
+            <div class="track" id="conf-track"${grounded ? '' : ' data-below'}
+                 role="img" aria-label="Confidence ${Math.round(r.confidence * 100)} per cent against a ${Math.round(THRESHOLD * 100)} per cent threshold">
+              <div class="fill" id="conf-fill"></div>
               <div class="thresh" style="left:${THRESHOLD * 100}%"></div>
+              <div class="thresh-lbl" style="left:${THRESHOLD * 100}%">threshold ${Math.round(THRESHOLD * 100)}%</div>
+            </div>
+            <div class="track-foot"></div>
+          </div>
+
+          <div class="facts stg">
+            <div class="fact"><b>Intent</b><span>${esc(result.intent)}</span></div>
+            <div class="fact"><b>Term coverage</b><span class="num">${Math.round(r.coverage * 100)}% (${r.matched.length}/${r.queryTerms.length})</span></div>
+            <div class="fact"><b>Top BM25 score</b><span class="mono">${r.topScore.toFixed(3)}</span></div>
+            <div class="fact"><b>Score ceiling</b><span class="mono">${r.maxPossible.toFixed(3)}</span></div>
+          </div>
+
+          <div class="stg">
+            <h4 class="sec">Query terms after stemming</h4>
+            <div class="terms">
+              ${r.matched.map((t) => `<span class="term">${esc(t)}</span>`).join('')}
+              ${missed.map((t) => `<span class="term miss" title="not present in this tenant's index">${esc(t)}</span>`).join('')}
+              ${r.queryTerms.length === 0 ? '<span class="term miss">no indexable terms</span>' : ''}
             </div>
           </div>
-          <div class="facts">
-            <div class="fact"><b>Intent</b>${esc(result.intent)}</div>
-            <div class="fact"><b>Term coverage</b>${Math.round(r.coverage * 100)}% (${r.matched.length}/${r.queryTerms.length})</div>
-            <div class="fact"><b>Top BM25 score</b>${r.topScore.toFixed(3)}</div>
-            <div class="fact"><b>Score ceiling</b>${r.maxPossible.toFixed(3)}</div>
-          </div>
-          <h4 class="sec">Query terms after stemming</h4>
-          <div class="terms">
-            ${r.matched.map((t) => `<span class="term">${esc(t)}</span>`).join('')}
-            ${missed.map((t) => `<span class="term miss" title="not present in this tenant's index">${esc(t)}</span>`).join('')}
-            ${r.queryTerms.length === 0 ? '<span class="term miss">no indexable terms</span>' : ''}
-          </div>
-          <h4 class="sec">Matched passages (${r.results.length})</h4>
-          ${r.results.length === 0 ? '<div class="idle">Nothing in this tenant\'s index matched — which is exactly why the agent refused instead of guessing.</div>' : ''}
-          ${r.results.map((entry, i) => {
-            const top = Math.max(...Object.values(entry.termScores), 0.0001);
-            return `<div class="hit">
-              <div class="hd"><span class="rank">#${i + 1}</span>
-                <span class="doc">${esc(entry.chunk.documentTitle)} › ${esc((entry.chunk.heading.split('›').pop() || '').trim())}</span>
-                <span class="score">${entry.score.toFixed(3)}</span></div>
-              <div class="body">${esc(entry.chunk.text)}</div>
-              <div class="bars">${Object.entries(entry.termScores)
-                .sort((a, b) => b[1] - a[1])
-                .map(([term, score]) => `<div class="bar"><span class="name">${esc(term)}</span>
-                  <span class="t"><i style="width:${(score / top) * 100}%"></i></span>
-                  <span class="n">${score.toFixed(2)}</span></div>`).join('')}</div>
-            </div>`;
-          }).join('')}`;
+
+          <div class="stg">
+            <h4 class="sec">Matched passages (${r.results.length})</h4>
+            ${r.results.length === 0
+              ? `<div class="empty" style="padding:8px 0 4px"><p>Nothing in this tenant's index matched — which is exactly why the agent refused instead of guessing.</p></div>`
+              : ''}
+            <div class="hits">
+              ${r.results.map((entry, i) => {
+                const top = Math.max(...Object.values(entry.termScores), 0.0001);
+                return `<button type="button" class="hit" data-chunk-id="${esc(entry.chunk.id)}" aria-expanded="false">
+                  <span class="hd">
+                    <span class="rank mono">#${i + 1}</span>
+                    <span class="doc">${esc(entry.chunk.documentTitle)} › ${esc((entry.chunk.heading.split('›').pop() || '').trim())}</span>
+                    <span class="score">${entry.score.toFixed(3)}</span>
+                  </span>
+                  <span class="body">${esc(entry.chunk.text)}</span>
+                  <span class="bars">${Object.entries(entry.termScores)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([term, score]) => `<span class="bar"><span class="name">${esc(term)}</span>
+                      <span class="t"><i data-w="${(score / top).toFixed(4)}"></i></span>
+                      <span class="n">${score.toFixed(2)}</span></span>`).join('')}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+
+        $('inspector').scrollTop = 0;
+        $('trace-badge').textContent = Math.round(r.confidence * 100) + '%';
+
+        // Expand a passage to its full text — a discrete state change, so it
+        // is instant rather than animated.
+        $('inspector').querySelectorAll('.hit').forEach((hit) => {
+          hit.addEventListener('click', () => {
+            hit.setAttribute('aria-expanded', hit.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+          });
+        });
+
+        stagger([...$('inspector').querySelectorAll('.stg')], 22, 8);
+
+        // Confidence settles on a critically damped spring so the digits never
+        // overshoot and jitter. Tabular numerals keep the width fixed.
+        const val = $('conf-val'), fill = $('conf-fill');
+        const paintConf = (v) => {
+          const c = Math.max(0, Math.min(1, v));
+          val.innerHTML = Math.round(c * 100) + '<small>%</small>';
+          fill.style.transform = 'scaleX(' + c.toFixed(4) + ')';
+        };
+        if (calm()) paintConf(r.confidence);
+        else spring(0, r.confidence, { stiffness: 250, damping: 32, onUpdate: paintConf, onRest: () => paintConf(r.confidence) }); // response 0.40s
+
+        // Per-term score bars fill with a small stagger, once.
+        const bars = [...$('inspector').querySelectorAll('.bar .t i')];
+        bars.forEach((bar, i) => { bar.style.transitionDelay = Math.min(i, 10) * 18 + 'ms'; });
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => bars.forEach((bar) => { bar.style.transform = 'scaleX(' + bar.dataset.w + ')'; }));
+        });
       }
 
+      /* ---------------------------------------------------------------------
+         Tenant switching
+         --------------------------------------------------------------------- */
+      function switchTenant() {
+        const t = tenant();
+        $('chat-name').textContent = t.name;
+        $('chat-industry').textContent = t.industry + ' · ' + t.brand.languages.join(', ') + ' · ' +
+          t.documents.length + ' documents, ' + INDEXES[t.id].total + ' chunks indexed';
+        $('chat-avatar').innerHTML = glyphFor(t.id);
+        $('input').placeholder = 'Ask ' + t.name.split(' ')[0] + ' about prices, hours, policies…';
+        $('log').innerHTML = '';
+        turnCount = 0;
+        setIdleTrace();
+        addMessage('agent', t.brand.greeting);
+        renderStarters();
+        selectTenantButton();
+        syncSheetInset();
+        if (window.__conciergeReset) window.__conciergeReset();
+      }
+
+      function renderStarters() {
+        const host = $('starters');
+        host.innerHTML = '';
+        const questions = tenant().brand.suggestedQuestions.slice();
+        questions.forEach((q) => host.appendChild(starterButton(q, false)));
+        host.appendChild(starterButton('Do you sell second-hand cars?', true));
+      }
+
+      function starterButton(text, probe) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'starter' + (probe ? ' probe' : '');
+        button.textContent = text;
+        if (probe) button.title = 'Off-topic on purpose — watch the confidence gate refuse';
+        button.addEventListener('click', () => ask(text));
+        return button;
+      }
+
+      /* ---------------------------------------------------------------------
+         One turn
+         --------------------------------------------------------------------- */
       let busy = false;
       function ask(message) {
         message = (message || '').trim();
         if (!message || busy) return;
         busy = true;
+        $('send').disabled = true;
         addMessage('user', message);
         $('input').value = '';
 
+        // Confirm the send at the composer itself, on the frame it happens.
+        const field = $('field');
+        field.setAttribute('data-sent', '');
+        setTimeout(() => field.removeAttribute('data-sent'), 180);
+
         const typing = document.createElement('div');
         typing.className = 'row agent';
+        typing.setAttribute('aria-hidden', 'true');
         typing.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+        const dots = typing.firstChild;
+        primeEntrance(dots, 'agent');
         $('log').appendChild(typing);
-        $('log').scrollTop = $('log').scrollHeight;
+        stickToBottom();
+        springIn(dots, 'agent');
 
         // A short delay so the typing indicator reads as a real reply rather
-        // than an instant lookup — the retrieval itself takes ~1ms.
+        // than an instant lookup — the retrieval itself takes ~1ms. It is
+        // removed in the same frame the answer is appended, so it can never
+        // outstay the answer.
         setTimeout(() => {
-          typing.remove();
           const result = respond(activeId, message);
-          addMessage('agent', result.reply, { citations: result.citations, refused: !result.grounded });
+          result.__key = 'turn-' + ++turnCount;
+          typing.remove();
+          const handedOff = result.intent === 'human_handoff' || result.intent === 'complaint';
+          addMessage('agent', result.reply, {
+            // A handoff answers from nothing, so it attributes nothing —
+            // showing sources beside "I'm passing you to a human" would be a lie.
+            citations: handedOff ? [] : result.citations,
+            refused: !result.grounded,
+            escalated: result.escalated,
+            result,
+          });
           renderInspector(result);
+          if (!overlayQuery.matches) openTrace();
           busy = false;
+          $('send').disabled = false;
         }, 430);
       }
 
-      $('send').addEventListener('click', () => ask($('input').value));
-      $('input').addEventListener('keydown', (event) => { if (event.key === 'Enter') ask($('input').value); });
-      $('copy').addEventListener('click', async (event) => {
-        const snippet = '<script src="https://your-host.com/widget.js" data-tenant="' + activeId + '"><\/script>';
-        try { await navigator.clipboard.writeText(snippet); event.target.textContent = 'Copied ✓'; }
-        catch { event.target.textContent = 'Press ⌘C'; }
-        setTimeout(() => { event.target.textContent = 'Copy'; }, 1600);
+      /* ---------------------------------------------------------------------
+         Wiring
+         --------------------------------------------------------------------- */
+      $('composer').addEventListener('submit', (event) => { event.preventDefault(); ask($('input').value); });
+      $('trace-open').addEventListener('click', () => { traceOpen() ? closeTrace(false) : openTrace(); });
+      $('trace-show').addEventListener('click', () => openTrace());
+      $('trace-close').addEventListener('click', () => closeTrace(true));
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && traceOpen() && overlayQuery.matches) closeTrace(true);
       });
 
+      $('copy').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        // Assembled from pieces so nothing on this page contains a literal
+        // external script reference — the demo makes no network requests.
+        const host = 'https://' + 'your-host.com/widget.js';
+        const snippet = '<script ' + 'src="' + host + '" data-tenant="' + activeId + '"><\/script>';
+        try { await navigator.clipboard.writeText(snippet); button.textContent = 'Copied'; }
+        catch { button.textContent = 'Press ⌘C'; }
+        setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+      });
+
+      // Scroll-edge fade under the floating nav, only once content is beneath it.
+      const onScroll = () => {
+        if (window.scrollY > 8) $('nav').setAttribute('data-scrolled', '');
+        else $('nav').removeAttribute('data-scrolled');
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // The sheet stops exactly above the starters and composer. Measured, so a
+      // wrapped starter row or a bigger text size can never hide the input.
+      function syncSheetInset() {
+        const reserve = $('starters').offsetHeight + $('composer').offsetHeight;
+        if (reserve > 0) $('stage').style.setProperty('--sheet-bottom', reserve + 'px');
+      }
+
+      // Keep the segmented indicator and the sheet inset honest through resizes.
+      window.addEventListener('resize', () => { moveIndicator(false); syncSheetInset(); });
+      overlayQuery.addEventListener('change', (event) => {
+        if (event.matches) closeTrace(false);
+        else if (currentTraceKey) openTrace();
+        moveIndicator(false);
+      });
+
+      // Scroll reveal, once, with a short stagger inside each grid.
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const siblings = [...entry.target.parentElement.children].filter((n) => n.classList.contains('reveal'));
+            entry.target.style.transitionDelay = Math.min(siblings.indexOf(entry.target), 7) * 60 + 'ms';
+            entry.target.setAttribute('data-in', '');
+            observer.unobserve(entry.target);
+          });
+        }, { rootMargin: '0px 0px -80px 0px' });
+        document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+      } else {
+        document.querySelectorAll('.reveal').forEach((el) => el.setAttribute('data-in', ''));
+      }
+
+      window.addEventListener('load', () => { moveIndicator(false); syncSheetInset(); });
+
+      renderTenants();
       switchTenant();
+      // On a wide screen the glass layer arrives once, sliding over the
+      // conversation, so its relationship to the chat is obvious from the start.
+      requestAnimationFrame(() => {
+        if (overlayQuery.matches) { $('stage').dataset.ready = '1'; return; }
+        setTimeout(() => { openTrace(); $('stage').dataset.ready = '1'; }, 240);
+      });
 
       /* =====================================================================
          The real widget, running on this page.
